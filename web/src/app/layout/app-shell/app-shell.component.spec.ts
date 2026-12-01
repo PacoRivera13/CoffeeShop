@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { page } from 'vitest/browser';
 import { AuthService } from '../../core/auth/auth.service';
+import { navAudience, navItemsFor } from '../nav-items';
 import { AppShellComponent } from './app-shell.component';
 
 type Session = 'anonymous' | 'customer' | 'admin';
@@ -60,14 +61,14 @@ describe('AppShellComponent', () => {
 
     await expect.element(page.getByTestId('inline-nav')).toBeVisible();
     await expect.element(page.getByTestId('menu-button')).not.toBeInTheDocument();
-    await expect.element(page.getByTestId('nav-link').first()).toHaveTextContent('Shop');
+    await expect.element(page.getByTestId('nav-link').first()).toMatchTextContent(/Shop$/);
     await expect.element(page.getByRole('link', { name: 'Orders' })).toBeVisible();
   });
 
   it('shows sign-in links to anonymous visitors and hides account actions', async () => {
     await render('anonymous', 1280);
 
-    await expect.element(page.getByTestId('nav-link').first()).toHaveTextContent('Shop');
+    await expect.element(page.getByTestId('nav-link').first()).toMatchTextContent(/Shop$/);
     await expect.element(page.getByRole('link', { name: 'Orders' })).not.toBeInTheDocument();
     await expect.element(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
     await expect.element(page.getByRole('link', { name: 'Create account' })).toBeVisible();
@@ -90,7 +91,7 @@ describe('AppShellComponent', () => {
     await page.getByRole('button', { name: 'Open navigation' }).click();
     await fixture.whenStable();
 
-    await expect.element(page.getByTestId('drawer-admin-heading')).toHaveTextContent('Admin');
+    await expect.element(page.getByTestId('drawer-admin-heading')).toMatchTextContent(/Admin$/);
     const section = page.getByRole('group', { name: 'Admin' });
     await expect.element(section.getByRole('link', { name: 'Prices' })).toHaveAttribute('href', '/admin/prices');
     await expect.element(section.getByRole('link', { name: 'Inventory' })).toHaveAttribute('href', '/admin/inventory');
@@ -116,14 +117,70 @@ describe('AppShellComponent', () => {
     await expect.element(page.getByTestId('cart-button')).toHaveAccessibleName('Cart, 3 items');
   });
 
-  it('offers logout and the theme toggle on both layouts', async () => {
-    for (const width of [360, 1280]) {
-      TestBed.resetTestingModule();
-      await render('customer', width);
+  it('offers the theme toggle on both layouts and sign out in the toolbar or the drawer', async () => {
+    await render('customer', 1280);
+    await expect.element(page.getByTestId('theme-toggle')).toBeVisible();
+    await expect.element(page.getByRole('button', { name: 'Sign out' })).toMatchTextContent(/logout\s*Sign out/);
 
-      await expect.element(page.getByTestId('logout-button')).toBeVisible();
-      await expect.element(page.getByTestId('theme-toggle')).toBeVisible();
+    TestBed.resetTestingModule();
+    const { fixture } = await render('customer', 360);
+    await expect.element(page.getByTestId('theme-toggle')).toBeVisible();
+    await expect.element(page.getByTestId('logout-button')).not.toBeInTheDocument();
+    await page.getByRole('button', { name: 'Open navigation' }).click();
+    await fixture.whenStable();
+    await expect.element(page.getByTestId('drawer-logout')).toMatchTextContent(/logout\s*Sign out/);
+  });
+
+  it('shows the brand lockup in the toolbar and the drawer', async () => {
+    const { fixture } = await render('customer', 360);
+    await expect.element(page.getByRole('link', { name: 'Roastery' })).toHaveAttribute('href', '/');
+
+    await page.getByRole('button', { name: 'Open navigation' }).click();
+    await fixture.whenStable();
+    await expect.element(page.getByTestId('drawer-brand').getByRole('img', { name: 'Roastery' })).toBeVisible();
+  });
+
+  it('renders every main link with its NAV_ITEMS icon and label', async () => {
+    for (const session of ['anonymous', 'customer'] as const) {
+      TestBed.resetTestingModule();
+      await render(session, 1280);
+      const audience = navAudience(session !== 'anonymous', false);
+      const expected = navItemsFor(audience, 'main').filter((item) => item.route !== null);
+
+      const links = page.getByTestId('nav-link').elements();
+      expect(links.map((link) => link.getAttribute('data-nav-id'))).toEqual(expected.map((item) => item.id));
+      for (const [index, item] of expected.entries()) {
+        expect(links[index].querySelector('mat-icon')?.textContent?.trim()).toBe(item.icon);
+        expect(links[index].querySelector('mat-icon')?.getAttribute('aria-hidden')).toBe('true');
+        expect(links[index].textContent).toContain(item.label);
+      }
     }
+  });
+
+  it('marks the active route with aria-current and a filled icon', async () => {
+    await render('customer', 1280, 0, '/orders');
+
+    const orders = page.getByRole('link', { name: 'Orders' });
+    await expect.element(orders).toHaveAttribute('aria-current', 'page');
+    const icon = orders.element().querySelector('mat-icon')!;
+    expect(getComputedStyle(icon).fontVariationSettings).toContain('FILL');
+  });
+
+  it('shows the cart with text on expanded screens and as a named icon with a tooltip on compact ones', async () => {
+    await render('customer', 1280, 2);
+    await expect.element(page.getByTestId('cart-button')).toMatchTextContent(/shopping_cart\s*Cart/);
+
+    TestBed.resetTestingModule();
+    await render('customer', 360, 2);
+    const cart = page.getByTestId('cart-button');
+    await expect.element(cart).toHaveAccessibleName('Cart, 2 items');
+    expect(cart.element().classList).toContain('mat-mdc-tooltip-trigger');
+  });
+
+  it('shows the demo footer', async () => {
+    await render('anonymous', 360);
+
+    await expect.element(page.getByTestId('site-footer')).toHaveTextContent('Demo store: products and promises are fictional.');
   });
 
   it('links the cart icon to the cart page', async () => {

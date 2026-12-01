@@ -51,6 +51,10 @@ Order.idempotency_key: same Idempotency-Key from the same customer -> original o
 - Respect prefers-reduced-motion.
 - Fonts (Fraunces, Inter) and Material Symbols are self-hosted through npm; no CDN or Google Fonts requests.
 - Tables become cards on compact screens.
+- The brand lives in one place: `BrandMark` (mark | lockup) and `public/favicon.svg`; page titles read "Roastery - <page>" through the title strategy.
+- Navigation only through `NAV_ITEMS` (`web/src/app/layout/nav-items.ts`): icon + visible text; icon-only controls get an aria-label and a tooltip; the active route is marked by more than color.
+- Flags are SVG (`CountryFlag`, self-hosted country-flag-icons), never emoji.
+- UI copy is written as complete English sentences (no string concatenation); dates, currency and numbers go through Angular pipes, so a future language feature stays a mechanical sweep.
 
 ## Work (token saving)
 - Do not explain the code or show whole files; summarize changes in at most 5 lines.

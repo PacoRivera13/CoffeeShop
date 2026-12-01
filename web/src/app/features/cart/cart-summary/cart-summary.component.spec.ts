@@ -1,6 +1,17 @@
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { page } from 'vitest/browser';
 import { CartSummaryComponent } from './cart-summary.component';
+
+@Component({
+  imports: [CartSummaryComponent],
+  template: `
+    <app-cart-summary [count]="1" [total]="10" currency="MXN">
+      <p data-testid="projected">Promise</p>
+    </app-cart-summary>
+  `,
+})
+class HostComponent {}
 
 describe('CartSummaryComponent', () => {
   async function render(count: number, pending = false) {
@@ -45,5 +56,13 @@ describe('CartSummaryComponent', () => {
     await render(0);
 
     await expect.element(page.getByRole('button', { name: 'Checkout' })).toBeDisabled();
+  });
+
+  it('places projected content right above the checkout button', async () => {
+    const fixture = TestBed.createComponent(HostComponent);
+    await fixture.whenStable();
+
+    const projected = page.getByTestId('projected').element();
+    expect(projected.nextElementSibling).toBe(page.getByTestId('checkout-button').element());
   });
 });

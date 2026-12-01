@@ -11,6 +11,7 @@ import { CartSummaryComponent } from '../../features/cart/cart-summary/cart-summ
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
 import { ErrorBannerComponent } from '../../shared/error-banner/error-banner.component';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
+import { QualityPromiseBannerComponent } from '../../shared/quality-promise-banner/quality-promise-banner.component';
 
 @Component({
   selector: 'app-cart-page',
@@ -24,6 +25,7 @@ import { PageHeaderComponent } from '../../shared/page-header/page-header.compon
     MatSnackBarModule,
     PageHeaderComponent,
     RouterLink,
+    QualityPromiseBannerComponent,
   ],
   template: `
     <app-page-header title="Cart" />
@@ -53,7 +55,9 @@ import { PageHeaderComponent } from '../../shared/page-header/page-header.compon
           [currency]="cart.currency() ?? ''"
           [pending]="pending()"
           (checkout)="placeOrder()"
-        />
+        >
+          <app-quality-promise-banner variant="strip" />
+        </app-cart-summary>
       </div>
     }
   `,

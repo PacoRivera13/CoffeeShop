@@ -6,12 +6,14 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
+import { BrandMarkComponent } from '../../shared/brand-mark/brand-mark.component';
 import { ErrorBannerComponent } from '../../shared/error-banner/error-banner.component';
 
 @Component({
   selector: 'app-login-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    BrandMarkComponent,
     ReactiveFormsModule,
     RouterLink,
     MatButtonModule,

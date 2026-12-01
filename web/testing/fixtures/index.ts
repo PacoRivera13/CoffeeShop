@@ -71,6 +71,25 @@ export const products: ProductResponse[] = [
   },
 ];
 
+// The six demo-seed products with their origin countries (UX-1), one SKU each, for flag checks.
+const demoOrigins: readonly [string, string, string, string][] = [
+  ['Chiapas Altura', 'Mexico, Chiapas', 'MX', 'Medium'],
+  ['Veracruz Pluma', 'Mexico, Veracruz', 'MX', 'Medium-Dark'],
+  ['Oaxaca Pluma Hidalgo', 'Mexico, Oaxaca', 'MX', 'Medium'],
+  ['Huehuetenango', 'Guatemala', 'GT', 'Medium'],
+  ['Yirgacheffe', 'Ethiopia', 'ET', 'Light'],
+  ['Cerrado', 'Brazil', 'BR', 'Dark'],
+];
+
+export const demoProducts: ProductResponse[] = demoOrigins.map(([name, origin, originCountryCode, roast], index) => ({
+  id: 101 + index,
+  name,
+  origin,
+  originCountryCode,
+  roast,
+  skus: [{ id: 1001 + index, grind: 'WholeBean', sizeG: 500 }],
+}));
+
 export function price(skuId: number, amount: number, asOf = '2026-11-24T12:00:00Z'): PriceResponse {
   return { skuId, priceId: skuId * 100, amount, currency: 'MXN', effectiveFrom: '2026-01-01T00:00:00Z', asOf };
 }

@@ -108,3 +108,11 @@
 - UX-1: stock status adds OutOfStock (0 g, including never-stocked products) to Healthy|Low|Critical; thresholds are inclusive (<= critical, <= low).
 - UX-1: Veracruz's older 199/369 MXN price (today - 200 days) is only written by a fresh demo seed; existing dev databases need scripts/dev-reset.
 - UX-1: price and stock statuses are exposed as strings, like Order.status, not as OpenAPI enums.
+- UX-2: nav labels stay "Sign in", "Create account" and "Sign out"; Login/Register/Logout in the brief name the items and their icons.
+- UX-2: flags are country-flag-icons' 3x2 SVG files copied to /flags by an angular.json asset glob and shown with <img>; hasFlag() picks flag vs globe, so only shown flags are downloaded.
+- UX-2: CountryFlag's name is the bare country (Intl.DisplayNames, LOCALE_ID); unknown or missing codes show a globe named "Unknown origin"; product cards show the visible country name only for known codes.
+- UX-2: route titles are page names and RoasteryTitleStrategy renders "Roastery - <page>" (admin pages: "Roastery - Prices", "Roastery - Inventory").
+- UX-2: on compact screens Sign out moves into the drawer (icon + text); only the cart and the theme toggle are icon-only (aria-label + MatTooltip).
+- UX-2: the initial bundle warning budget goes from 550 kB to 600 kB: MatTooltip in the shell pulls the CDK overlay into main.
+- UX-2: favicon.svg holds raw hex colors (theme tokens do not reach a favicon) and switches them with prefers-color-scheme; favicon.ico stays as the fallback.
+- UX-2: MatTooltip renders no tooltip role, so tests assert the trigger class instead of locating the tooltip.

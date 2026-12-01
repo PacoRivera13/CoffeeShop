@@ -1,9 +1,11 @@
 import { expect, test } from '@playwright/test';
+import { demoProducts } from '../../testing/fixtures';
 import {
   cartLine,
   expectAccessibleInBothSchemes,
   expectMinTouchTarget,
   expectNoHorizontalOverflow,
+  mockApi,
   mockCatalog,
   seedCart,
   signInAs,
@@ -105,6 +107,43 @@ test.describe('Catalog page', () => {
 
       await expect(page.getByRole('link', { name: 'Cart, 0 items' })).toBeVisible();
       await expect(page.getByTestId('cart-summary-bar')).toHaveCount(0);
+    });
+
+    test('the hero shows the brand and the quality promise', async ({ page }) => {
+      await mockCatalog(page);
+      await page.goto('/');
+
+      const hero = page.getByRole('region', { name: 'Shop' });
+      await expect(hero.getByRole('img', { name: 'Roastery' })).toBeVisible();
+      await expect(hero.getByRole('note', { name: 'Roastery Quality Promise' })).toContainText(
+        'Small-batch roasted. Quality-checked before it ships.',
+      );
+      await expect(page).toHaveTitle('Roastery - Shop');
+    });
+
+    test('every demo product shows its SVG origin flag, country name and the quality badge', async ({ page }) => {
+      await mockCatalog(page, {}, () => 200);
+      await mockApi(page, 'GET', '/products', 200, demoProducts);
+      await page.goto('/');
+
+      const expected: Record<string, [string, string]> = {
+        'Chiapas Altura': ['MX', 'Mexico'],
+        'Veracruz Pluma': ['MX', 'Mexico'],
+        'Oaxaca Pluma Hidalgo': ['MX', 'Mexico'],
+        Huehuetenango: ['GT', 'Guatemala'],
+        Yirgacheffe: ['ET', 'Ethiopia'],
+        Cerrado: ['BR', 'Brazil'],
+      };
+      for (const [name, [code, country]] of Object.entries(expected)) {
+        const card = page.getByRole('article', { name, exact: true });
+        const flag = card.getByRole('img', { name: country, exact: true });
+        await expect(flag).toHaveAttribute('data-code', code);
+        await expect(flag.locator('img')).toHaveAttribute('src', `flags/${code}.svg`);
+        await expect.poll(() => flag.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+        await expect(card.getByTestId('product-country')).toHaveText(country);
+        await expect(card.getByTestId('quality-badge')).toContainText('Roastery Quality Promise');
+      }
+      await expectNoHorizontalOverflow(page);
     });
 
     test('an item in another currency than the cart is not added', async ({ page }) => {

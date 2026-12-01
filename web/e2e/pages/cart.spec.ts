@@ -38,6 +38,18 @@ test.describe('Cart page', () => {
     await expect(page.getByRole('link', { name: 'Browse coffee' })).toHaveAttribute('href', '/');
   });
 
+  test('shows the quality promise strip right above the checkout button', async ({ page }) => {
+    await seedCart(page, [cartLine(11, 1)]);
+    await page.goto('/cart');
+
+    const strip = page.getByTestId('cart-summary').getByRole('note', { name: 'Roastery Quality Promise' });
+    await expect(strip).toContainText("Roasted fresh to order and checked by our roasters, so every cup is one you'll love.");
+    const stripBox = (await strip.boundingBox())!;
+    const checkoutBox = (await page.getByRole('button', { name: 'Checkout' }).boundingBox())!;
+    expect(stripBox.y + stripBox.height).toBeLessThanOrEqual(checkoutBox.y);
+    await expect(page).toHaveTitle('Roastery - Cart');
+  });
+
   test('shows the lines and an estimated total that follows the quantities', async ({ page }) => {
     await seedCart(page, [cartLine(11, 2), cartLine(21, 1)]);
     await page.goto('/cart');

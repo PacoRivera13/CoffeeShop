@@ -7,16 +7,28 @@ import { CartItem, CartService, MAX_QTY } from '../../core/cart/cart.service';
 import { CatalogService } from '../../core/catalog/catalog.service';
 import { ProductCardComponent } from '../../features/catalog/product-card/product-card.component';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
+import { BrandMarkComponent } from '../../shared/brand-mark/brand-mark.component';
 import { ErrorBannerComponent } from '../../shared/error-banner/error-banner.component';
+import { QualityPromiseBannerComponent } from '../../shared/quality-promise-banner/quality-promise-banner.component';
 
 @Component({
   selector: 'app-catalog-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [EmptyStateComponent, ErrorBannerComponent, MatProgressSpinnerModule, MatSnackBarModule, ProductCardComponent],
+  imports: [
+    BrandMarkComponent,
+    EmptyStateComponent,
+    ErrorBannerComponent,
+    MatProgressSpinnerModule,
+    MatSnackBarModule,
+    ProductCardComponent,
+    QualityPromiseBannerComponent,
+  ],
   template: `
     <section class="hero" aria-labelledby="catalog-title">
+      <app-brand-mark class="hero-mark" />
       <h1 id="catalog-title">Shop</h1>
       <p class="tagline">Single-origin beans, roasted in small batches and sold by the gram.</p>
+      <app-quality-promise-banner class="promise" variant="hero" />
     </section>
     <app-error-banner [error]="products.error() ?? null" />
     @if (products.isLoading()) {
@@ -35,6 +47,8 @@ import { ErrorBannerComponent } from '../../shared/error-banner/error-banner.com
   `,
   styles: `
     .hero {
+      display: grid;
+      gap: 8px;
       margin-bottom: 24px;
       padding: 24px;
       border-radius: 24px;
@@ -48,8 +62,14 @@ import { ErrorBannerComponent } from '../../shared/error-banner/error-banner.com
       font-family: var(--mat-sys-headline-medium-font);
       color: inherit;
     }
+    .hero-mark {
+      --brand-mark-size: 48px;
+    }
+    .promise {
+      margin-top: 8px;
+    }
     .tagline {
-      margin: 8px 0 0;
+      margin: 0;
       font: var(--mat-sys-body-large);
     }
     .grid {

@@ -59,6 +59,11 @@ test.describe('Login page', () => {
     expect(called).toBe(false);
   });
 
+  test('shows the Roastery brand above the form and a branded title', async ({ page }) => {
+    await expect(page.getByRole('main').getByRole('img', { name: 'Roastery' })).toBeVisible();
+    await expect(page).toHaveTitle('Roastery - Sign in');
+  });
+
   test('has no horizontal overflow', async ({ page }) => {
     await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
     await expectNoHorizontalOverflow(page);

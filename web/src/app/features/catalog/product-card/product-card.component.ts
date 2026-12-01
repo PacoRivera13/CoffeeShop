@@ -13,8 +13,10 @@ import { ProductResponse } from '../../../api/models/product-response';
 import { SkuResponse } from '../../../api/models/sku-response';
 import { CartItem } from '../../../core/cart/cart.service';
 import { ApiRx } from '../../../core/http/api-rx.service';
+import { CountryFlagComponent, UNKNOWN_ORIGIN } from '../../../shared/country-flag/country-flag.component';
 import { PriceBadgeComponent } from '../../../shared/price-badge/price-badge.component';
 import { ProductImageComponent } from '../../../shared/product-image/product-image.component';
+import { QualityBadgeComponent } from '../../../shared/quality-badge/quality-badge.component';
 import { SkuPickerComponent } from '../../../shared/sku-picker/sku-picker.component';
 
 type PriceState =
@@ -30,6 +32,7 @@ let nextId = 0;
   selector: 'app-product-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    CountryFlagComponent,
     MatButtonModule,
     MatCardModule,
     MatChipsModule,
@@ -37,6 +40,7 @@ let nextId = 0;
     MatProgressBarModule,
     PriceBadgeComponent,
     ProductImageComponent,
+    QualityBadgeComponent,
     RouterLink,
     SkuPickerComponent,
   ],
@@ -46,9 +50,13 @@ let nextId = 0;
       <mat-card-content class="content">
         <h2 class="name" data-testid="product-name" [id]="headingId">{{ product().name }}</h2>
         <p class="origin">
-          <mat-icon aria-hidden="true">public</mat-icon>
+          <app-country-flag #flag [code]="product().originCountryCode" />
+          @if (product().originCountryCode && flag.name() !== unknownOrigin) {
+            <span class="country" data-testid="product-country">{{ flag.name() }}</span>
+          }
           <span data-testid="product-origin">{{ product().origin }}</span>
         </p>
+        <app-quality-badge class="badge" />
         <mat-chip-set aria-label="Roast">
           <mat-chip disableRipple data-testid="roast-chip">
             <mat-icon matChipAvatar aria-hidden="true">local_fire_department</mat-icon>
@@ -117,6 +125,17 @@ let nextId = 0;
       font: var(--mat-sys-title-large);
       font-family: var(--mat-sys-headline-medium-font);
     }
+    .origin {
+      flex-wrap: wrap;
+      gap: 4px 8px;
+    }
+    .country {
+      font-weight: 600;
+      color: var(--mat-sys-on-surface);
+    }
+    .badge {
+      justify-self: start;
+    }
     .origin,
     .muted {
       display: inline-flex;
@@ -144,6 +163,7 @@ let nextId = 0;
   `,
 })
 export class ProductCardComponent {
+  protected readonly unknownOrigin = UNKNOWN_ORIGIN;
   private readonly api = inject(ApiRx);
   /** The current URL (with ?asOf=) is where "Sign in to buy" returns to. */
   protected readonly router = inject(Router);

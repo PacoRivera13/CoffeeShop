@@ -6,30 +6,30 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSidenav, MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { breakpointQueries } from '../../core/layout/breakpoints';
+import { BrandMarkComponent } from '../../shared/brand-mark/brand-mark.component';
 import { ThemeToggleComponent } from '../../shared/theme-toggle/theme-toggle.component';
 import { AdminMenuComponent } from '../admin-menu/admin-menu.component';
 import { CartSummaryBarComponent } from '../cart-summary-bar/cart-summary-bar.component';
-
-export interface NavLink {
-  label: string;
-  path: string;
-}
+import { navAudience, navItem, navItemsFor } from '../nav-items';
 
 @Component({
   selector: 'app-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     AdminMenuComponent,
+    BrandMarkComponent,
     CartSummaryBarComponent,
     MatBadgeModule,
     MatButtonModule,
     MatIconModule,
     MatSidenavModule,
     MatToolbarModule,
+    MatTooltipModule,
     RouterLink,
     RouterLinkActive,
     ThemeToggleComponent,
@@ -77,30 +77,21 @@ export class AppShellComponent {
     });
   }
 
-  protected readonly links = computed<NavLink[]>(() => {
-    const shop = [
-      { label: 'Shop', path: '/' },
-      { label: 'Orders', path: '/orders' },
-    ];
-    if (this.auth.isAuthenticated()) return shop;
-    return [
-      shop[0],
-      { label: 'Sign in', path: '/login' },
-      { label: 'Create account', path: '/register' },
-    ];
-  });
+  private readonly audience = computed(() => navAudience(this.auth.isAuthenticated(), this.auth.isAdmin()));
 
+  /** Main links (the Admin entry is rendered as a menu or a drawer heading, not a link). */
+  protected readonly links = computed(() => navItemsFor(this.audience(), 'main').filter((item) => item.route !== null));
+  protected readonly adminRoot = computed(() => navItemsFor(this.audience(), 'main').find((item) => item.id === 'admin'));
   /** Admin pages: a menu on expanded screens, a drawer section on compact ones; nothing for customers. */
-  protected readonly adminLinks = computed<NavLink[]>(() =>
-    this.auth.isAdmin()
-      ? [
-          { label: 'Prices', path: '/admin/prices' },
-          { label: 'Inventory', path: '/admin/inventory' },
-        ]
-      : [],
-  );
+  protected readonly adminLinks = computed(() => navItemsFor(this.audience(), 'admin'));
+  protected readonly onAdminPage = computed(() => this.url().startsWith('/admin'));
 
-  protected readonly cartLabel = computed(() => `Cart, ${this.cartCount()} ${this.cartCount() === 1 ? 'item' : 'items'}`);
+  protected readonly cart = navItem('cart');
+  protected readonly logoutItem = navItem('logout');
+
+  protected readonly cartLabel = computed(() =>
+    this.cartCount() === 1 ? 'Cart, 1 item' : `Cart, ${this.cartCount()} items`,
+  );
 
   protected logout(): void {
     this.auth.logout();

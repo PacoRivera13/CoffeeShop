@@ -1,43 +1,66 @@
 <mat-sidenav-container class="shell">
   <mat-sidenav #drawer class="drawer" mode="over" data-testid="nav-drawer">
+    <div class="drawer-header" data-testid="drawer-brand">
+      <app-brand-mark variant="lockup" />
+    </div>
     <!-- Plain mat-button links: mat-nav-list would pull @angular/forms into the initial bundle. -->
     <nav class="drawer-nav" aria-label="Main menu">
-      @for (link of links(); track link.path) {
+      @for (item of links(); track item.id) {
         <a
           mat-button
           class="drawer-link"
           data-testid="drawer-link"
-          [routerLink]="link.path"
+          [attr.data-nav-id]="item.id"
+          [routerLink]="item.route"
           routerLinkActive="active"
           [routerLinkActiveOptions]="{ exact: true }"
           ariaCurrentWhenActive="page"
           (click)="drawer.close()"
         >
-          {{ link.label }}
+          <mat-icon aria-hidden="true">{{ item.icon }}</mat-icon>
+          {{ item.label }}
         </a>
       }
-      @if (adminLinks().length > 0) {
-        <h2 class="drawer-heading" id="drawer-admin-heading" data-testid="drawer-admin-heading">Admin</h2>
+      @if (adminRoot(); as admin) {
+        <h2 class="drawer-heading" id="drawer-admin-heading" data-testid="drawer-admin-heading">
+          <mat-icon aria-hidden="true">{{ admin.icon }}</mat-icon>
+          <span>{{ admin.label }}</span>
+        </h2>
         <div class="drawer-section" role="group" aria-labelledby="drawer-admin-heading">
-          @for (link of adminLinks(); track link.path) {
+          @for (item of adminLinks(); track item.id) {
             <a
               mat-button
               class="drawer-link"
               data-testid="drawer-admin-link"
-              [routerLink]="link.path"
+              [attr.data-nav-id]="item.id"
+              [routerLink]="item.route"
               routerLinkActive="active"
               ariaCurrentWhenActive="page"
               (click)="drawer.close()"
             >
-              {{ link.label }}
+              <mat-icon aria-hidden="true">{{ item.icon }}</mat-icon>
+              {{ item.label }}
             </a>
           }
         </div>
       }
+      @if (auth.isAuthenticated()) {
+        <button
+          mat-button
+          type="button"
+          class="drawer-link"
+          data-testid="drawer-logout"
+          data-nav-id="logout"
+          (click)="drawer.close(); logout()"
+        >
+          <mat-icon aria-hidden="true">{{ logoutItem.icon }}</mat-icon>
+          {{ logoutItem.label }}
+        </button>
+      }
     </nav>
   </mat-sidenav>
 
-  <mat-sidenav-content>
+  <mat-sidenav-content class="page">
     <header>
       <mat-toolbar class="toolbar">
         @if (compact()) {
@@ -45,6 +68,7 @@
             mat-icon-button
             type="button"
             aria-label="Open navigation"
+            matTooltip="Open navigation"
             data-testid="menu-button"
             (click)="drawer.open()"
           >
@@ -52,26 +76,30 @@
           </button>
         }
 
-        <a class="brand" routerLink="/" data-testid="brand">Roastery</a>
+        <a class="brand" routerLink="/" data-testid="brand">
+          <app-brand-mark variant="lockup" />
+        </a>
 
         @if (!compact()) {
           <nav class="inline-nav" aria-label="Main" data-testid="inline-nav">
-            @for (link of links(); track link.path) {
+            @for (item of links(); track item.id) {
               <a
                 mat-button
                 data-testid="nav-link"
-                [routerLink]="link.path"
+                [attr.data-nav-id]="item.id"
+                [routerLink]="item.route"
                 routerLinkActive="active"
                 [routerLinkActiveOptions]="{ exact: true }"
                 ariaCurrentWhenActive="page"
               >
-                {{ link.label }}
+                <mat-icon aria-hidden="true">{{ item.icon }}</mat-icon>
+                {{ item.label }}
               </a>
             }
-            @if (adminLinks().length > 0) {
+            @if (adminRoot()) {
               <!-- MatMenu is only needed by admins, so it stays out of the initial bundle. -->
               @defer (on immediate) {
-                <app-admin-menu [links]="adminLinks()" />
+                <app-admin-menu [items]="adminLinks()" [active]="onAdminPage()" />
               }
             }
           </nav>
@@ -80,33 +108,60 @@
         <span class="spacer"></span>
 
         @if (auth.isAuthenticated()) {
-          <!-- The badge sits on the link, whose label already says the count; the icon itself is decorative. -->
-          <a
-            mat-icon-button
-            routerLink="/cart"
-            data-testid="cart-button"
-            matBadgeSize="small"
-            [matBadge]="cartCount()"
-            [matBadgeHidden]="cartCount() === 0"
-            [attr.aria-label]="cartLabel()"
-          >
-            <mat-icon aria-hidden="true">shopping_cart</mat-icon>
-          </a>
+          <!-- The badge sits on the link, whose name already says the count; the icon itself is decorative. -->
+          @if (compact()) {
+            <a
+              mat-icon-button
+              routerLink="/cart"
+              data-testid="cart-button"
+              data-nav-id="cart"
+              routerLinkActive="active"
+              ariaCurrentWhenActive="page"
+              matBadgeSize="small"
+              [matBadge]="cartCount()"
+              [matBadgeHidden]="cartCount() === 0"
+              [attr.aria-label]="cartLabel()"
+              [matTooltip]="cart.accessibleName"
+            >
+              <mat-icon aria-hidden="true">{{ cart.icon }}</mat-icon>
+            </a>
+          } @else {
+            <a
+              mat-button
+              routerLink="/cart"
+              data-testid="cart-button"
+              data-nav-id="cart"
+              routerLinkActive="active"
+              ariaCurrentWhenActive="page"
+              matBadgeSize="small"
+              [matBadge]="cartCount()"
+              [matBadgeHidden]="cartCount() === 0"
+              [attr.aria-label]="cartLabel()"
+            >
+              <mat-icon aria-hidden="true">{{ cart.icon }}</mat-icon>
+              {{ cart.label }}
+            </a>
+          }
         }
 
         <app-theme-toggle />
 
-        @if (auth.isAuthenticated()) {
-          <button mat-icon-button type="button" aria-label="Sign out" data-testid="logout-button" (click)="logout()">
-            <mat-icon aria-hidden="true">logout</mat-icon>
+        @if (auth.isAuthenticated() && !compact()) {
+          <button mat-button type="button" data-testid="logout-button" data-nav-id="logout" (click)="logout()">
+            <mat-icon aria-hidden="true">{{ logoutItem.icon }}</mat-icon>
+            {{ logoutItem.label }}
           </button>
         }
       </mat-toolbar>
     </header>
 
-    <main class="content" [class.with-cart-bar]="showCartBar()">
+    <main class="content">
       <ng-content />
     </main>
+
+    <footer class="footer" [class.with-cart-bar]="showCartBar()" data-testid="site-footer">
+      <p>Demo store: products and promises are fictional.</p>
+    </footer>
 
     @if (showCartBar()) {
       <app-cart-summary-bar [count]="cartCount()" [total]="cartTotal()" [currency]="cartCurrency() ?? ''" />

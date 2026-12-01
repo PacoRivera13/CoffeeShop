@@ -14,6 +14,15 @@
   width: min(80vw, 300px);
 }
 
+.drawer-header {
+  display: flex;
+  align-items: center;
+  min-height: 64px;
+  padding: 12px 24px 0;
+  font: var(--mat-sys-title-large);
+  color: var(--mat-sys-on-surface);
+}
+
 .drawer-nav {
   display: grid;
   gap: 4px;
@@ -27,6 +36,9 @@
 }
 
 .drawer-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 16px 12px 4px;
   font: var(--mat-sys-title-small);
   color: var(--mat-sys-on-surface-variant);
@@ -37,10 +49,27 @@
   gap: 4px;
 }
 
+// The active route is marked by more than color: aria-current, a filled icon, bolder text and an underline
+// (inline) or a start bar (drawer).
 .drawer-link.active,
-.inline-nav .active {
+.inline-nav .active,
+.toolbar a.active {
   background: var(--mat-sys-secondary-container);
   color: var(--mat-sys-on-secondary-container);
+  font-weight: 600;
+
+  mat-icon {
+    font-variation-settings: 'FILL' 1;
+  }
+}
+
+.inline-nav .active,
+.toolbar a.mat-mdc-button.active {
+  box-shadow: inset 0 -3px 0 var(--mat-sys-primary);
+}
+
+.drawer-link.active {
+  box-shadow: inset 4px 0 0 var(--mat-sys-primary);
 }
 
 .toolbar {
@@ -51,6 +80,7 @@
 
 .brand {
   font: var(--mat-sys-title-large);
+  --brand-mark-size: 28px;
   color: var(--mat-sys-on-surface);
   text-decoration: none;
   margin-inline: 8px 16px;
@@ -78,7 +108,30 @@
   }
 }
 
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.content {
+  flex: 1 0 auto;
+  width: 100%;
+}
+
+.footer {
+  padding: 16px;
+  text-align: center;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+  border-top: 1px solid var(--mat-sys-outline-variant);
+
+  p {
+    margin: 0;
+  }
+}
+
 // Room for the fixed cart bar, so it never covers the end of the page.
-.content.with-cart-bar {
+.footer.with-cart-bar {
   padding-bottom: calc(96px + env(safe-area-inset-bottom));
 }

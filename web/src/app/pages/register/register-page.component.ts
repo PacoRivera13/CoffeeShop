@@ -6,6 +6,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
+import { BrandMarkComponent } from '../../shared/brand-mark/brand-mark.component';
 import { ErrorBannerComponent } from '../../shared/error-banner/error-banner.component';
 
 /** Mirrors the API's limits; the server still validates (password complexity, duplicates). */
@@ -16,6 +17,7 @@ export const PASSWORD_MIN_LENGTH = 8;
   selector: 'app-register-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    BrandMarkComponent,
     ReactiveFormsModule,
     RouterLink,
     MatButtonModule,

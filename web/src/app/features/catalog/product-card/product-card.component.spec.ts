@@ -50,6 +50,26 @@ describe('ProductCardComponent', () => {
       .toHaveAttribute('href', '/login?returnUrl=%2F%3FasOf%3D2027-01-01T00:00:00Z');
   });
 
+  it('shows the origin flag, country name and the quality badge', async () => {
+    await render();
+    priceRequest(11).flush(price(11, 300));
+
+    await expect.element(page.getByRole('img', { name: 'Ethiopia' })).toHaveAttribute('data-code', 'ET');
+    await expect.element(page.getByTestId('product-country')).toHaveTextContent('Ethiopia');
+    await expect.element(page.getByTestId('quality-badge')).toMatchTextContent(/Roastery Quality Promise$/);
+  });
+
+  it('shows a globe and no country name when the origin country is unknown', async () => {
+    const { fixture } = await render();
+    priceRequest(11).flush(price(11, 300));
+
+    fixture.componentRef.setInput('product', { ...products[0], originCountryCode: null });
+    await fixture.whenStable();
+
+    await expect.element(page.getByRole('img', { name: 'Unknown origin' })).toBeVisible();
+    await expect.element(page.getByTestId('product-country')).not.toBeInTheDocument();
+  });
+
   it('shows the product, a loading placeholder, then the price of the first SKU', async () => {
     const { fixture } = await render();
 

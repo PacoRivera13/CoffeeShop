@@ -70,6 +70,11 @@ test.describe('Register page', () => {
     await expect(page.getByText('Name is required.')).toBeVisible();
   });
 
+  test('shows the Roastery brand above the form and a branded title', async ({ page }) => {
+    await expect(page.getByRole('main').getByRole('img', { name: 'Roastery' })).toBeVisible();
+    await expect(page).toHaveTitle('Roastery - Create account');
+  });
+
   test('has no horizontal overflow', async ({ page }) => {
     await expect(page.getByRole('heading', { name: 'Create account' })).toBeVisible();
     await expectNoHorizontalOverflow(page);

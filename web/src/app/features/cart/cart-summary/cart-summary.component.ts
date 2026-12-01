@@ -24,6 +24,8 @@ import { PriceBadgeComponent } from '../../../shared/price-badge/price-badge.com
         <mat-icon aria-hidden="true">info</mat-icon>
         <span>The final total is calculated from current prices when you place the order.</span>
       </p>
+      <!-- The page projects the quality promise strip here, right above the checkout button. -->
+      <ng-content />
       <button
         mat-flat-button
         type="button"

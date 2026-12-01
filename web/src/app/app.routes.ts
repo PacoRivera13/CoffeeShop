@@ -6,25 +6,25 @@ export const routes: Routes = [
     path: '',
     pathMatch: 'full',
     // Public: GET /products is anonymous; buying (cart, orders) still requires signing in.
-    title: 'Shop · Roastery',
+    title: 'Shop',
     loadComponent: () => import('./pages/catalog/catalog-page.component').then((m) => m.CatalogPageComponent),
   },
   {
     path: 'cart',
     canActivate: [authGuard],
-    title: 'Cart · Roastery',
+    title: 'Cart',
     loadComponent: () => import('./pages/cart/cart-page.component').then((m) => m.CartPageComponent),
   },
   {
     path: 'orders',
     canActivate: [authGuard],
-    title: 'Orders · Roastery',
+    title: 'Orders',
     loadComponent: () => import('./pages/orders/orders-page.component').then((m) => m.OrdersPageComponent),
   },
   {
     path: 'orders/:id',
     canActivate: [authGuard],
-    title: 'Order · Roastery',
+    title: 'Order',
     loadComponent: () =>
       import('./pages/order-detail/order-detail-page.component').then((m) => m.OrderDetailPageComponent),
   },
@@ -36,13 +36,13 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'prices' },
       {
         path: 'prices',
-        title: 'Prices · Admin · Roastery',
+        title: 'Prices',
         loadComponent: () =>
           import('./pages/admin-prices/admin-prices-page.component').then((m) => m.AdminPricesPageComponent),
       },
       {
         path: 'inventory',
-        title: 'Inventory · Admin · Roastery',
+        title: 'Inventory',
         loadComponent: () =>
           import('./pages/admin-inventory/admin-inventory-page.component').then((m) => m.AdminInventoryPageComponent),
       },
@@ -50,12 +50,12 @@ export const routes: Routes = [
   },
   {
     path: 'login',
-    title: 'Sign in · Roastery',
+    title: 'Sign in',
     loadComponent: () => import('./pages/login/login-page.component').then((m) => m.LoginPageComponent),
   },
   {
     path: 'register',
-    title: 'Create account · Roastery',
+    title: 'Create account',
     loadComponent: () => import('./pages/register/register-page.component').then((m) => m.RegisterPageComponent),
   },
   { path: '**', redirectTo: '' },
