@@ -1,6 +1,6 @@
 import { expect, test, type Page, type Request } from '@playwright/test';
 import type { MovementPageResponse } from '../../src/app/api/models/movement-page-response';
-import { inventory, movement, movementPage, restockResponse } from '../../testing/fixtures';
+import { inventory, inventorySummary, movement, movementPage, restockResponse } from '../../testing/fixtures';
 import { expectAccessibleInBothSchemes, expectNoHorizontalOverflow, mockApi, signInAs } from '../support/helpers';
 
 const ledger = movementPage(
@@ -52,17 +52,61 @@ test.describe('Admin inventory page', () => {
   test.beforeEach(async ({ page }) => {
     await signInAs(page, 'Admin');
     await mockApi(page, 'GET', '/admin/inventory', 200, inventory);
+    await mockApi(page, 'GET', '/admin/inventory/summary', 200, inventorySummary);
   });
 
-  test('shows stock in grams and kilograms and flags low stock', async ({ page }) => {
+  test('shows the KPI cards from the summary, two columns on mobile and four on desktop', async ({ page }, testInfo) => {
+    await mockMovements(page);
+    await page.goto('/admin/inventory');
+
+    const kpis = page.getByTestId('inventory-kpis');
+    await expect(kpis.getByTestId('kpi-total').getByTestId('kpi-value')).toHaveText('21.5 kg');
+    await expect(kpis.getByTestId('kpi-healthy').getByTestId('kpi-value')).toHaveText('1');
+    await expect(kpis.getByTestId('kpi-low').getByTestId('kpi-value')).toHaveText('1');
+    await expect(kpis.getByTestId('kpi-critical').getByTestId('kpi-value')).toHaveText('0');
+    await expect(kpis.getByTestId('kpi-healthy').getByTestId('kpi-icon')).toHaveText('check_circle');
+    await expect(kpis.getByTestId('kpi-low').getByTestId('kpi-icon')).toHaveText('warning');
+    await expect(kpis.getByTestId('kpi-critical').getByTestId('kpi-icon')).toHaveText('error');
+    await expect(kpis.getByTestId('kpi-outofstock')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Stock thresholds' })).toBeVisible();
+
+    const top = async (id: string) => (await kpis.getByTestId(`kpi-${id}`).boundingBox())!.y;
+    if (testInfo.project.name === 'mobile') {
+      expect(await top('healthy')).toBe(await top('total'));
+      expect(await top('low')).toBeGreaterThan(await top('total'));
+    } else {
+      expect(await top('critical')).toBe(await top('total'));
+    }
+  });
+
+  test('a KPI load error shows a retry that reloads the summary', async ({ page }) => {
+    await mockMovements(page);
+    let calls = 0;
+    await page.route('**/api/admin/inventory/summary', (route) => {
+      calls++;
+      return calls === 1
+        ? route.fulfill({ status: 500, contentType: 'application/problem+json', body: JSON.stringify({ title: 'Boom' }) })
+        : route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(inventorySummary) });
+    });
+    await page.goto('/admin/inventory');
+
+    await expect(page.getByTestId('kpi-error')).toContainText('The stock overview could not be loaded.');
+    await expect(page.getByTestId('kpi-unavailable')).toHaveCount(4);
+    await page.getByRole('button', { name: 'Retry' }).click();
+
+    await expect(page.getByTestId('kpi-total').getByTestId('kpi-value')).toHaveText('21.5 kg');
+    await expect(page.getByTestId('kpi-error')).toHaveCount(0);
+  });
+
+  test('shows stock in grams and kilograms and the server status with icon and text', async ({ page }) => {
     await mockMovements(page);
     await page.goto('/admin/inventory');
 
     const ethiopia = row(page, 'Ethiopia Yirgacheffe');
     await expect(ethiopia.getByTestId('stock-grams')).toHaveText('20,000 g');
     await expect(ethiopia.getByTestId('stock-kg')).toHaveText('20 kg');
-    await expect(ethiopia.getByTestId('low-stock-chip')).toHaveCount(0);
-    await expect(row(page, 'Colombia Huila').getByTestId('low-stock-chip')).toContainText('Low stock');
+    await expect(ethiopia.getByTestId('stock-status-chip')).toHaveText(/check_circle\s*Healthy/);
+    await expect(row(page, 'Colombia Huila').getByTestId('stock-status-chip')).toHaveText(/warning\s*Low stock/);
   });
 
   test('the ledger is a table on desktop and cards on mobile, and pages', async ({ page }, testInfo) => {
@@ -114,6 +158,27 @@ test.describe('Admin inventory page', () => {
     const restocked = movementPage([movement({ id: 99, deltaG: 5000, createdAt: '2026-11-25T10:00:00Z' })], 1, 1);
     let restockDone = false;
     await mockMovements(page, () => (restockDone ? restocked : movementPage([], 1, 0)));
+    // After a restock the page reloads the list and the KPIs, whose statuses come from the server.
+    await page.route('**/api/admin/inventory', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(
+          restockDone
+            ? inventory.map((item) => (item.productId === 2 ? { ...item, stockG: 6500, status: 'Healthy' } : item))
+            : inventory,
+        ),
+      }),
+    );
+    await page.route('**/api/admin/inventory/summary', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(
+          restockDone ? { ...inventorySummary, totalStockG: 26500, healthyCount: 2, lowCount: 0 } : inventorySummary,
+        ),
+      }),
+    );
     await page.route(/\/api\/admin\/inventory\/2\/restock$/, async (route) => {
       expect(route.request().postDataJSON()).toEqual({ grams: 5000 });
       restockDone = true;
@@ -124,7 +189,7 @@ test.describe('Admin inventory page', () => {
       });
     });
     await page.goto('/admin/inventory?product=2');
-    await expect(row(page, 'Colombia Huila').getByTestId('low-stock-chip')).toBeVisible();
+    await expect(row(page, 'Colombia Huila').getByTestId('stock-status-chip')).toHaveAttribute('data-status', 'Low');
 
     await page.getByLabel('Grams to add').fill('5000');
     await page.getByRole('button', { name: 'Restock Colombia Huila' }).click();
@@ -132,7 +197,9 @@ test.describe('Admin inventory page', () => {
     const colombia = row(page, 'Colombia Huila');
     await expect(colombia.getByTestId('stock-grams')).toHaveText('6,500 g');
     await expect(colombia.getByTestId('stock-kg')).toHaveText('6.5 kg');
-    await expect(colombia.getByTestId('low-stock-chip')).toHaveCount(0);
+    await expect(colombia.getByTestId('stock-status-chip')).toHaveAttribute('data-status', 'Healthy');
+    await expect(page.getByTestId('kpi-low').getByTestId('kpi-value')).toHaveText('0');
+    await expect(page.getByTestId('kpi-total').getByTestId('kpi-value')).toHaveText('26.5 kg');
     await expect(page.getByText('Added 5,000 g to Colombia Huila')).toBeVisible();
     await expect(page.getByTestId('movement-delta').first()).toHaveText('+5,000 g');
   });

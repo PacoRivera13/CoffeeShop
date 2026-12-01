@@ -3,9 +3,9 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
 import { InventoryResponse } from '../../../api/models/inventory-response';
-import { formatGrams, formatKg, isLowStock } from '../admin-rules';
+import { formatGrams, formatKg, stockStatusView } from '../admin-rules';
 
-/** One product's stock in grams and kilograms, flagged when low. */
+/** One product's stock in grams and kilograms with its server-side status (icon + text). */
 @Component({
   selector: 'app-stock-row',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -19,14 +19,17 @@ import { formatGrams, formatKg, isLowStock } from '../admin-rules';
           <span class="muted tabular-nums" data-testid="stock-kg">{{ kg() }}</span>
         </p>
       </div>
-      @if (low()) {
-        <mat-chip-set aria-label="Stock status">
-          <mat-chip disableRipple data-testid="low-stock-chip">
-            <mat-icon matChipAvatar aria-hidden="true">warning</mat-icon>
-            Low stock
-          </mat-chip>
-        </mat-chip-set>
-      }
+      <mat-chip-set aria-label="Stock status">
+        <mat-chip
+          disableRipple
+          data-testid="stock-status-chip"
+          [attr.data-status]="status().status"
+          [highlighted]="status().status !== 'Healthy'"
+        >
+          <mat-icon matChipAvatar aria-hidden="true">{{ status().icon }}</mat-icon>
+          {{ status().label }}
+        </mat-chip>
+      </mat-chip-set>
       <button
         mat-stroked-button
         type="button"
@@ -85,5 +88,5 @@ export class StockRowComponent {
   private readonly locale = inject(LOCALE_ID);
   protected readonly grams = computed(() => formatGrams(Number(this.item().stockG), this.locale));
   protected readonly kg = computed(() => formatKg(Number(this.item().stockG), this.locale));
-  protected readonly low = computed(() => isLowStock(Number(this.item().stockG)));
+  protected readonly status = computed(() => stockStatusView(this.item().status));
 }

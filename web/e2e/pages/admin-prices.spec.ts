@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Request } from '@playwright/test';
 import type { PriceHistoryResponse } from '../../src/app/api/models/price-history-response';
 import {
+  currencies,
   duplicatePrice,
   pastDatePrice,
   priceCreated,
@@ -10,6 +11,7 @@ import {
 import {
   expectAccessibleInBothSchemes,
   expectNoHorizontalOverflow,
+  mockApi,
   mockCatalog,
   signInAs,
 } from '../support/helpers';
@@ -78,6 +80,7 @@ test.describe('Admin prices page', () => {
 
   test.describe('as admin', () => {
     test.beforeEach(async ({ page }) => {
+      await mockApi(page, 'GET', '/pricing/currencies', 200, currencies);
       await signInAs(page, 'Admin');
       await mockCatalog(page);
     });
@@ -102,6 +105,24 @@ test.describe('Admin prices page', () => {
       await expect(page.getByRole('button', { name: /edit|delete/i })).toHaveCount(0);
     });
 
+    test('shows the three statuses from the API with icon and text', async ({ page }, testInfo) => {
+      await mockHistory(page, [priceHistory]);
+      await page.goto('/admin/prices');
+
+      const items = page.getByTestId(testInfo.project.name === 'mobile' ? 'price-card' : 'price-row');
+      await expect(items).toHaveCount(3);
+      const chips = items.getByTestId('status-chip');
+      await expect(chips.nth(0)).toHaveAttribute('data-status', 'Scheduled');
+      await expect(chips.nth(0)).toContainText('Scheduled for Jan 1, 2027');
+      await expect(chips.nth(0).getByTestId('status-icon')).toHaveText('schedule');
+      await expect(chips.nth(1)).toHaveAttribute('data-status', 'Current');
+      await expect(chips.nth(1).getByTestId('status-icon')).toHaveText('check_circle');
+      await expect(chips.nth(2)).toHaveAttribute('data-status', 'Superseded');
+      await expect(chips.nth(2).getByTestId('status-icon')).toHaveText('history');
+      await expect(items.nth(1)).not.toHaveCSS('box-shadow', 'none');
+      await expect(items.nth(0)).toHaveCSS('outline-style', 'dashed');
+    });
+
     test('choosing a SKU loads its history', async ({ page }) => {
       const asked = await mockHistory(page, [priceHistory]);
       await page.goto('/admin/prices');
@@ -121,16 +142,31 @@ test.describe('Admin prices page', () => {
       await page.goto('/admin/prices');
 
       await expect(page.getByTestId('effective-from')).toHaveAttribute('min', todayUtc());
-      await page.getByLabel('Currency').fill('PESO');
       await page.getByRole('button', { name: 'Add price' }).click();
 
       await expect(page.getByText('Amount is required.')).toBeVisible();
       await expect(page.getByText('Effective date is required.')).toBeVisible();
       await page.getByLabel('Amount').fill('0');
-      await page.getByLabel('Currency').fill('MX');
       await expect(page.getByText('Amount must be greater than 0.')).toBeVisible();
-      await expect(page.getByText('Use a 3-letter currency code, e.g. MXN.')).toBeVisible();
       expect(requests).toHaveLength(0);
+    });
+
+    test('the currency is a select: MXN preselected, USD selectable, no free text', async ({ page }) => {
+      await mockHistory(page, [priceHistory]);
+      const requests = await mockCreate(page, 201, priceCreated(11, 15, '2099-01-01'));
+      await page.goto('/admin/prices');
+
+      const currency = page.getByRole('combobox', { name: 'Currency' });
+      await expect(currency).toHaveText('MXN - Mexican Peso');
+      await expect(page.getByRole('textbox', { name: 'Currency' })).toHaveCount(0);
+      await currency.click();
+      await expect(page.getByRole('option')).toHaveText(['MXN - Mexican Peso', 'USD - US Dollar']);
+      await page.getByRole('option', { name: 'USD - US Dollar' }).click();
+
+      await fillPrice(page, '15', '2099-01-01');
+
+      await expect(page.getByText('Price saved')).toBeVisible();
+      expect(requests[0].postDataJSON()).toMatchObject({ currency: 'USD', amount: 15 });
     });
 
     test('a new price is saved and appears in the history', async ({ page }) => {
@@ -140,6 +176,7 @@ test.describe('Admin prices page', () => {
         currency: 'MXN',
         effectiveFrom: '2099-01-01T00:00:00Z',
         isCurrent: false,
+        status: 'Scheduled',
       };
       await mockHistory(page, [priceHistory, [...priceHistory, added]]);
       const requests = await mockCreate(page, 201, priceCreated(11, 350, '2099-01-01'));
@@ -184,7 +221,9 @@ test.describe('Admin prices page', () => {
       await mockCreate(page, 422, unsupportedCurrencyPrice);
       await page.goto('/admin/prices');
 
-      await page.getByLabel('Currency').fill('EUR');
+      // The list came from the API, but the server can still refuse (e.g. its settings changed since).
+      await page.getByRole('combobox', { name: 'Currency' }).click();
+      await page.getByRole('option', { name: 'USD - US Dollar' }).click();
       await fillPrice(page, '350', '2099-01-01');
 
       await expect(page.getByRole('alert')).toContainText('currency must be one of MXN, USD');
@@ -200,7 +239,6 @@ test.describe('Admin prices page', () => {
       });
       await page.goto('/admin/prices');
 
-      await page.getByLabel('Currency').fill('EUR');
       await fillPrice(page, '350', '2099-01-01');
 
       await expect(page.getByRole('alert')).toContainText('currency must be MXN.');

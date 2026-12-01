@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Request } from '@playwright/test';
-import { insufficientStock, order, products } from '../../testing/fixtures';
+import { insufficientStock, mixedCurrencyCheckout, order, products } from '../../testing/fixtures';
 import {
   cartLine,
   expectAccessibleInBothSchemes,
@@ -48,6 +48,20 @@ test.describe('Cart page', () => {
     const checkoutBox = (await page.getByRole('button', { name: 'Checkout' }).boundingBox())!;
     expect(stripBox.y + stripBox.height).toBeLessThanOrEqual(checkoutBox.y);
     await expect(page).toHaveTitle('Roastery - Cart');
+  });
+
+  test('a mixed-currency cart (422) gets a clear message and keeps the cart', async ({ page }) => {
+    await seedCart(page, [cartLine(11, 1), cartLine(21, 1)]);
+    await mockCheckout(page, [{ status: 422, body: mixedCurrencyCheckout }]);
+    await page.goto('/cart');
+
+    await page.getByRole('button', { name: 'Checkout' }).click();
+
+    const alert = page.getByRole('alert');
+    await expect(alert).toContainText('Your cart mixes currencies');
+    await expect(alert).toContainText('Remove the items priced in one of the currencies, then check out again.');
+    await expect(page).toHaveURL('/cart');
+    await expect(page.getByTestId('cart-line')).toHaveCount(2);
   });
 
   test('shows the lines and an estimated total that follows the quantities', async ({ page }) => {

@@ -55,6 +55,8 @@ Order.idempotency_key: same Idempotency-Key from the same customer -> original o
 - Navigation only through `NAV_ITEMS` (`web/src/app/layout/nav-items.ts`): icon + visible text; icon-only controls get an aria-label and a tooltip; the active route is marked by more than color.
 - Flags are SVG (`CountryFlag`, self-hosted country-flag-icons), never emoji.
 - UI copy is written as complete English sentences (no string concatenation); dates, currency and numbers go through Angular pipes, so a future language feature stays a mechanical sweep.
+- Status is always icon + text (price, stock, order and KPI statuses), never color or an icon alone.
+- Currencies come only from the allowed list (`GET /pricing/currencies`); the UI never offers free-text currency input.
 
 ## Work (token saving)
 - Do not explain the code or show whole files; summarize changes in at most 5 lines.
@@ -63,3 +65,5 @@ Order.idempotency_key: same Idempotency-Key from the same customer -> original o
 - For minor ambiguity, decide and record it in DECISIONS.md (1 line); do not ask.
 - One milestone at a time. Conventional commit when done.
 - Before each push: high-effort code review of the unpushed commits; fix confirmed findings, rerun the tests and commit before publishing.
+- Documentation lives in /docs (README.md stays a short entry point that links there).
+- The manual test plan (`docs/manual-test-plan.md`) changes in the same commit as any user-visible change.

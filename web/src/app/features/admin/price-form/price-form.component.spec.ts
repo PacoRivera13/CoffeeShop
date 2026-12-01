@@ -1,10 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { page } from 'vitest/browser';
+import { currencies } from '../../../../../testing/fixtures';
 import { PriceFormComponent } from './price-form.component';
 
 describe('PriceFormComponent', () => {
   async function render() {
     const fixture = TestBed.createComponent(PriceFormComponent);
+    fixture.componentRef.setInput('currencies', currencies);
     const save = vi.fn();
     fixture.componentInstance.save.subscribe(save);
     await fixture.whenStable();
@@ -18,7 +20,7 @@ describe('PriceFormComponent', () => {
   it('requires an amount and a date, with MXN as the default currency', async () => {
     const { save } = await render();
 
-    await expect.element(page.getByLabelText('Currency')).toHaveValue('MXN');
+    await expect.element(page.getByTestId('currency-select')).toMatchTextContent(/^MXN - Mexican Peso$/);
     await submit();
 
     await expect.element(page.getByText('Amount is required.')).toBeVisible();
@@ -26,16 +28,24 @@ describe('PriceFormComponent', () => {
     expect(save).not.toHaveBeenCalled();
   });
 
-  it('rejects a zero amount and a currency that is not 3 letters', async () => {
+  it('rejects a zero amount', async () => {
     const { save } = await render();
 
     await page.getByLabelText('Amount').fill('0');
-    await page.getByLabelText('Currency').fill('MX');
     await submit();
 
     await expect.element(page.getByText('Amount must be greater than 0.')).toBeVisible();
-    await expect.element(page.getByText('Use a 3-letter currency code, e.g. MXN.')).toBeVisible();
     expect(save).not.toHaveBeenCalled();
+  });
+
+  it('offers only the allowed currencies, with no free text', async () => {
+    await render();
+
+    await expect.element(page.getByRole('textbox', { name: 'Currency' })).not.toBeInTheDocument();
+    await page.getByRole('combobox', { name: 'Currency' }).click();
+    await expect.element(page.getByRole('option', { name: 'MXN - Mexican Peso' })).toBeVisible();
+    await expect.element(page.getByRole('option', { name: 'USD - US Dollar' })).toBeVisible();
+    expect(page.getByRole('option').elements()).toHaveLength(2);
   });
 
   it('sets the minimum date to today in UTC, even late in the evening west of UTC', async () => {
@@ -50,15 +60,16 @@ describe('PriceFormComponent', () => {
     await expect.element(page.getByText('Choose today or a later date.')).toBeVisible();
   });
 
-  it('emits the price with an upper-case currency', async () => {
+  it('emits the price in the chosen currency', async () => {
     const { save } = await render();
 
     await page.getByLabelText('Amount').fill('310.5');
-    await page.getByLabelText('Currency').fill('mxn');
+    await page.getByRole('combobox', { name: 'Currency' }).click();
+    await page.getByRole('option', { name: 'USD - US Dollar' }).click();
     await page.getByTestId('effective-from').fill('2099-12-01');
     await submit();
 
-    expect(save).toHaveBeenCalledExactlyOnceWith({ amount: 310.5, currency: 'MXN', effectiveFrom: '2099-12-01' });
+    expect(save).toHaveBeenCalledExactlyOnceWith({ amount: 310.5, currency: 'USD', effectiveFrom: '2099-12-01' });
   });
 
   it('shows a duplicate date reported by the server on the date field', async () => {
@@ -112,6 +123,6 @@ describe('PriceFormComponent', () => {
     await fixture.whenStable();
 
     await expect.element(page.getByLabelText('Amount')).toHaveValue(null);
-    await expect.element(page.getByLabelText('Currency')).toHaveValue('MXN');
+    await expect.element(page.getByTestId('currency-select')).toMatchTextContent(/^MXN - Mexican Peso$/);
   });
 });

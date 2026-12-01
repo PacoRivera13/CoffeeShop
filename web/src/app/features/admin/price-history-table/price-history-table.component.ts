@@ -1,17 +1,17 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
 import { PriceHistoryResponse } from '../../../api/models/price-history-response';
 import { PriceBadgeComponent } from '../../../shared/price-badge/price-badge.component';
 import { sortByEffectiveFromDesc } from '../admin-rules';
+import { PriceStatusChipComponent } from '../price-status-chip/price-status-chip.component';
 
-/** Expanded screens: a SKU's price history, newest first, with the current price marked. */
+/** Expanded screens: a SKU's price history, newest first, each row styled and labelled by its API status. */
 @Component({
   selector: 'app-price-history-table',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, MatChipsModule, MatIconModule, MatTableModule, PriceBadgeComponent],
+  imports: [DatePipe, MatIconModule, MatTableModule, PriceBadgeComponent, PriceStatusChipComponent],
   template: `
     <table mat-table class="table" aria-label="Price history" data-testid="price-history-table" [dataSource]="rows()">
       <ng-container matColumnDef="effectiveFrom">
@@ -23,24 +23,23 @@ import { sortByEffectiveFromDesc } from '../admin-rules';
       <ng-container matColumnDef="amount">
         <th mat-header-cell *matHeaderCellDef scope="col" class="numeric">Price</th>
         <td mat-cell *matCellDef="let price" class="numeric">
-          <app-price-badge [amount]="+price.amount" [currency]="price.currency" />
+          <app-price-badge [amount]="+price.amount" [currency]="price.currency" [strong]="price.status === 'Current'" />
         </td>
       </ng-container>
       <ng-container matColumnDef="status">
         <th mat-header-cell *matHeaderCellDef scope="col">Status</th>
         <td mat-cell *matCellDef="let price">
-          @if (price.isCurrent) {
-            <mat-chip-set aria-label="Price status">
-              <mat-chip disableRipple highlighted data-testid="current-chip">
-                <mat-icon matChipAvatar aria-hidden="true">check</mat-icon>
-                Current
-              </mat-chip>
-            </mat-chip-set>
-          }
+          <app-price-status-chip [status]="price.status" [effectiveFrom]="price.effectiveFrom" />
         </td>
       </ng-container>
       <tr mat-header-row *matHeaderRowDef="columns"></tr>
-      <tr mat-row *matRowDef="let row; columns: columns" data-testid="price-row"></tr>
+      <tr
+        mat-row
+        *matRowDef="let row; columns: columns"
+        data-testid="price-row"
+        [attr.data-status]="row.status"
+        [class]="'status-' + row.status.toLowerCase()"
+      ></tr>
     </table>
   `,
   styles: `
@@ -50,6 +49,24 @@ import { sortByEffectiveFromDesc } from '../admin-rules';
     }
     .numeric {
       text-align: end;
+    }
+    .status-current td,
+    .status-superseded td {
+      color: inherit;
+    }
+    /* Current: tonal container, a 4px accent on the leading edge and a bold amount. Scheduled: dashed outline.
+       Superseded: muted text (on-surface-variant keeps 4.5:1 on the surface). Every status also has icon + text. */
+    .status-current {
+      background: var(--mat-sys-primary-container);
+      color: var(--mat-sys-on-primary-container);
+      box-shadow: inset 4px 0 0 var(--mat-sys-primary);
+    }
+    .status-scheduled {
+      outline: 1px dashed var(--mat-sys-outline);
+      outline-offset: -1px;
+    }
+    .status-superseded {
+      color: var(--mat-sys-on-surface-variant);
     }
   `,
 })

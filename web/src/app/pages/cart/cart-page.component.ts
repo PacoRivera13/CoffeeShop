@@ -122,8 +122,18 @@ export class CartPageComponent {
       });
   }
 
-  /** A stock conflict names the product and the grams left; anything else is shown as the API sent it. */
+  /**
+   * A stock conflict names the product and the grams left; a mixed-currency cart (422: prices are never converted)
+   * gets a clear next step; anything else is shown as the API sent it. The cart is kept in every case.
+   */
   private describe(error: unknown): unknown {
+    if (error instanceof HttpErrorResponse && error.status === 422 && isCurrencyProblem(error.error)) {
+      return {
+        status: 422,
+        title: 'Your cart mixes currencies',
+        detail: 'Prices are never converted. Remove the items priced in one of the currencies, then check out again.',
+      };
+    }
     if (!(error instanceof HttpErrorResponse) || error.status !== 409) return error;
     const body = error.error as { productId?: unknown; availableG?: unknown; requiredG?: unknown } | null;
     if (typeof body?.productId !== 'number' || typeof body.availableG !== 'number') return error;
@@ -136,4 +146,10 @@ export class CartPageComponent {
       detail: `${name}: only ${body.availableG} g available.${needed} Reduce the quantity and try again.`,
     };
   }
+}
+
+/** The API rejects a cart whose prices use more than one currency with a 422 whose detail names the currencies. */
+function isCurrencyProblem(body: unknown): boolean {
+  const detail = (body as { detail?: unknown } | null)?.detail;
+  return typeof detail === 'string' && /currenc/i.test(detail);
 }

@@ -13,7 +13,9 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { CurrenciesResponse } from '../../../api/models/currencies-response';
 import { todayUtc } from '../admin-rules';
+import { CurrencySelectComponent } from '../currency-select/currency-select.component';
 
 export interface NewPrice {
   amount: number;
@@ -30,6 +32,7 @@ export type PriceDateConflict = 'duplicate' | 'past' | null;
   selector: 'app-price-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    CurrencySelectComponent,
     MatButtonModule,
     MatCardModule,
     MatFormFieldModule,
@@ -55,15 +58,7 @@ export type PriceDateConflict = 'duplicate' | 'past' | null;
               <mat-error>Amount must be greater than 0.</mat-error>
             }
           </mat-form-field>
-          <mat-form-field>
-            <mat-label>Currency</mat-label>
-            <input matInput maxlength="3" autocapitalize="characters" formControlName="currency" />
-            @if (form.controls.currency.hasError('required')) {
-              <mat-error>Currency is required.</mat-error>
-            } @else if (form.controls.currency.hasError('pattern')) {
-              <mat-error>Use a 3-letter currency code, e.g. MXN.</mat-error>
-            }
-          </mat-form-field>
+          <app-currency-select [currencies]="currencies()" [control]="form.controls.currency" />
           <mat-form-field>
             <mat-label>Effective from (UTC)</mat-label>
             <input matInput type="date" data-testid="effective-from" [min]="minDate()" formControlName="effectiveFrom" />
@@ -110,6 +105,8 @@ export type PriceDateConflict = 'duplicate' | 'past' | null;
 })
 export class PriceFormComponent {
   readonly pending = input(false);
+  /** Allowed currencies and the default, from GET /pricing/currencies; null while loading. */
+  readonly currencies = input<CurrenciesResponse | null>(null);
   /** Set by the page from a 409 or 422 response; shown on the date field. */
   readonly conflict = input<PriceDateConflict>(null);
   readonly save = output<NewPrice>();
@@ -117,7 +114,7 @@ export class PriceFormComponent {
   private readonly formDirective = viewChild.required(FormGroupDirective);
   protected readonly form = inject(FormBuilder).nonNullable.group({
     amount: [null as number | null, [Validators.required, Validators.min(0.01)]],
-    currency: ['MXN', [Validators.required, Validators.pattern(/^[A-Za-z]{3}$/)]],
+    currency: ['', Validators.required],
     effectiveFrom: ['', [Validators.required, notBeforeTodayUtc]],
   });
 
@@ -151,7 +148,7 @@ export class PriceFormComponent {
       return;
     }
     const { amount, currency, effectiveFrom } = this.form.getRawValue();
-    this.save.emit({ amount: Number(amount), currency: currency.toUpperCase(), effectiveFrom });
+    this.save.emit({ amount: Number(amount), currency, effectiveFrom });
   }
 }
 

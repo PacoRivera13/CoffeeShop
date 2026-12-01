@@ -1,10 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * Full stack, no mocks: runs against `docker compose up` (web on :8080 by default, see E2E_BASE_URL) with the
- * database migrated. Admin credentials come from E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD and must match the
- * Admin__Email / Admin__Password the API was started with. Run with `npm run e2e:full`.
+ * Full stack, no mocks: runs against a running stack (the compose web on :8080 by default; set
+ * E2E_BASE_URL=http://localhost:4200 for scripts/dev). The KPI step needs the demo seed on a fresh database
+ * (scripts/dev, after scripts/dev-reset). Admin credentials come from E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD and must
+ * match the Admin__Email / Admin__Password the API was started with. Run with `npm run e2e:full`.
  */
+
+/** A migration-seed SKU, so the demo coffees and the SKU the customer buys stay in MXN. Prices are insert-only. */
+const usdSku = 'Mandheling · Whole bean · 500 g';
 
 const adminEmail = process.env['E2E_ADMIN_EMAIL'];
 const adminPassword = process.env['E2E_ADMIN_PASSWORD'];
@@ -103,6 +107,46 @@ test('a customer buys coffee priced and stocked by an admin, and downloads the i
     await page.getByLabel('Grams to add').fill('5000');
     await page.getByRole('button', { name: `Restock ${productName}` }).click();
     await expect(row.getByTestId('stock-grams')).toHaveText(`${(before + 5000).toLocaleString('en-US')} g`);
+  });
+
+  await test.step('inventory KPIs match the demo seed', async () => {
+    await page.goto('/admin/inventory');
+    const kpis = page.getByTestId('inventory-kpis');
+    // Fresh demo seed: 4 demo coffees + the 3 migration-seed products (20000 g each) are healthy,
+    // Yirgacheffe (1500 g) is low and Cerrado (400 g) is critical; nothing is out of stock.
+    await expect(kpis.getByTestId('kpi-healthy').getByTestId('kpi-value')).toHaveText('7');
+    await expect(kpis.getByTestId('kpi-low').getByTestId('kpi-value')).toHaveText('1');
+    await expect(kpis.getByTestId('kpi-critical').getByTestId('kpi-value')).toHaveText('1');
+    await expect(kpis.getByTestId('kpi-outofstock')).toHaveCount(0);
+
+    const grams = (await page.getByTestId('stock-grams').allTextContents()).reduce((sum, text) => sum + amountOf(text), 0);
+    await expect(kpis.getByTestId('kpi-total').getByTestId('kpi-value')).toHaveText(
+      `${(grams / 1000).toLocaleString('en-US', { maximumFractionDigits: 3 })} kg`,
+    );
+  });
+
+  await test.step('a USD price shows USD in the history and in the catalog', async () => {
+    await page.goto('/admin/prices');
+    await page.getByRole('combobox', { name: 'SKU' }).click();
+    await page.getByRole('option', { name: usdSku }).click();
+    await page.getByRole('combobox', { name: 'Currency' }).click();
+    await page.getByRole('option', { name: 'USD - US Dollar' }).click();
+    await page.getByLabel('Amount').fill('15');
+    await page.getByTestId('effective-from').fill(addDaysUtc(0));
+    const response = page.waitForResponse((r) => r.url().endsWith('/api/prices') && r.request().method() === 'POST');
+    await page.getByRole('button', { name: 'Add price' }).click();
+    // An earlier run today already added it (409); the current price is USD either way.
+    expect([201, 409]).toContain((await response).status());
+
+    const current = page.getByRole('table', { name: 'Price history' }).getByTestId('price-row').filter({
+      has: page.getByTestId('current-chip'),
+    });
+    // en-US shows USD as "$" and MXN as "MX$".
+    await expect(current.getByTestId('price')).toHaveText(/^\$[\d,]+\.\d{2}$/);
+
+    await page.goto('/');
+    const card = page.getByRole('article', { name: 'Mandheling', exact: true });
+    await expect(card.getByTestId('price')).toHaveText(/^\$[\d,]+\.\d{2}$/);
     await signOut(page);
   });
 

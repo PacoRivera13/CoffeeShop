@@ -1,12 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { page } from 'vitest/browser';
 import { InventoryResponse } from '../../../api/models/inventory-response';
-import { LOW_STOCK_THRESHOLD_G } from '../admin-rules';
 import { StockRowComponent } from './stock-row.component';
 
 describe('StockRowComponent', () => {
-  async function render(stockG: number, selected = false) {
-    const item: InventoryResponse = { productId: 1, name: 'Ethiopia Yirgacheffe', stockG, lastMovementAt: null, status: 'Healthy' };
+  async function render(stockG: number, selected = false, status = 'Healthy') {
+    const item: InventoryResponse = { productId: 1, name: 'Ethiopia Yirgacheffe', stockG, lastMovementAt: null, status };
     const fixture = TestBed.createComponent(StockRowComponent);
     fixture.componentRef.setInput('item', item);
     fixture.componentRef.setInput('selected', selected);
@@ -29,18 +28,23 @@ describe('StockRowComponent', () => {
     await expect.element(page.getByTestId('stock-kg')).toHaveTextContent('1.25 kg');
   });
 
-  it(`flags stock below ${LOW_STOCK_THRESHOLD_G} g with an icon and text`, async () => {
-    await render(LOW_STOCK_THRESHOLD_G - 1);
+  it.each([
+    ['Healthy', 'check_circle', 'Healthy'],
+    ['Low', 'warning', 'Low stock'],
+    ['Critical', 'error', 'Critical stock'],
+    ['OutOfStock', 'block', 'Out of stock'],
+  ])('shows the server status %s as icon + text', async (status, icon, label) => {
+    await render(1500, false, status);
 
-    const chip = page.getByTestId('low-stock-chip');
-    await expect.element(chip).toMatchTextContent(/Low stock/);
-    await expect.element(chip).toMatchTextContent(/warning/);
+    const chip = page.getByTestId('stock-status-chip');
+    await expect.element(chip).toHaveAttribute('data-status', status);
+    await expect.element(chip).toMatchTextContent(new RegExp(`${icon}\\s*${label}$`));
   });
 
-  it(`does not flag exactly ${LOW_STOCK_THRESHOLD_G} g`, async () => {
-    await render(LOW_STOCK_THRESHOLD_G);
+  it('follows the server status, not a local threshold', async () => {
+    await render(100_000, false, 'Low');
 
-    await expect.element(page.getByTestId('low-stock-chip')).not.toBeInTheDocument();
+    await expect.element(page.getByTestId('stock-status-chip')).toMatchTextContent(/Low stock$/);
   });
 
   it('emits when chosen and reflects the selection', async () => {

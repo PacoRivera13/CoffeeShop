@@ -118,3 +118,10 @@
 - UX-2: MatTooltip renders no tooltip role, so Vitest specs open tooltips through MatTooltipHarness and Playwright only checks the trigger.
 - UX-2: "no string concatenation" means one complete sentence template per message; values (names, page titles, numbers via formatNumber) may be interpolated into it.
 - UX-2: the brand crease on the bean uses --mat-sys-on-primary (contrast >= 3:1, tested in both themes); only the steam outside the bean is caramel.
+- UX-3: a fresh demo seed's KPIs are healthy 7 (4 demo coffees + 3 migration-seed products at 20000 g), low 1, critical 1; e2e:full and test A11 expect that.
+- UX-3: an "Out of stock" KPI card appears only when outOfStockCount > 0; the four briefed cards are always shown.
+- UX-3: currency options read "<code> - <Intl.DisplayNames name>", so English shows "MXN - Mexican Peso" (ICU capitalization).
+- UX-3: e2e:full runs against scripts/dev (E2E_BASE_URL=http://localhost:4200) because the compose stack has no demo seed; its USD step prices the migration-seed Mandheling 500 g SKU, which stays USD until a reset.
+- UX-3: the cart maps a 422 whose detail mentions currency to "Your cart mixes currencies" and keeps the cart; other 422s show as sent.
+- UX-3: after a restock the inventory page reloads the list and the summary, since statuses use the server's thresholds; the client-side low-stock threshold is gone.
+- UX-3: README.md is a ~100-line entry point; setup, configuration and test details moved to docs/development.md, diagrams and the API table to docs/architecture.md.

@@ -1,0 +1,111 @@
+# Development
+
+Back to the [README](../README.md).
+
+## Local stack (recommended)
+
+```bash
+cp .env.example .env    # local-only defaults; change them if you like
+scripts/dev.sh          # or scripts/dev.ps1: DB + MinIO, migrations, demo data, API on :5121, web on :4200
+scripts/dev-reset.sh    # or scripts/dev-reset.ps1: drop the volumes so the next run reseeds
+```
+
+The script prints the URLs and the demo Admin and Customer credentials from `.env`. Every response carries an
+`X-Correlation-Id`, which also prefixes the API's log lines; [api.http](../api.http) walks the role boundaries and the
+order flow.
+
+- **VS Code:** F5 on the "Full stack" compound starts the infrastructure, the API under the .NET debugger and Chrome on `ng serve`.
+- **Visual Studio / Rider:** run `scripts/dev-infra.ps1` (or `.sh`) once, then start the Api `http` launch profile and `npm start` in `web`. The launch profile does not read `.env`: put the values from the generated `.vscode/api.env` in the Api user-secrets (`:` instead of `__`).
+
+## API on your machine, MinIO in Docker
+
+```bash
+cp .env.example .env      # then fill in the passwords and Jwt__Key
+docker compose up -d minio
+dotnet tool restore
+dotnet ef database update -p src/Infrastructure -s src/Api
+dotnet user-secrets set "Jwt:Key" "<32+ random characters>" --project src/Api
+dotnet user-secrets set "Jwt:Issuer" "coffeeshop" --project src/Api
+dotnet user-secrets set "Jwt:Audience" "coffeeshop" --project src/Api
+dotnet user-secrets set "Storage:AccessKey" "<MINIO_USER from .env>" --project src/Api
+dotnet user-secrets set "Storage:SecretKey" "<MINIO_PASSWORD from .env>" --project src/Api
+dotnet run --project src/Api
+```
+
+Development defaults point the API at LocalDB and at MinIO on `localhost:9000`. Set `Admin:Email` and
+`Admin:Password` to seed an Admin user.
+
+## Everything in Docker
+
+```bash
+docker compose up -d --build
+ConnectionStrings__Default="Server=127.0.0.1,1433;Database=CoffeeShop;User Id=sa;Password=<MSSQL_SA_PASSWORD>;TrustServerCertificate=True" \
+  dotnet ef database update -p src/Infrastructure -s src/Api
+```
+
+The web app (nginx, proxying `/api`) listens on http://localhost:8080, the API on http://localhost:8081 and the MinIO
+console on http://localhost:9001. Migrations are not applied at startup, and the compose stack has no demo seed; the
+`api` container restarts until the database and MinIO are ready.
+
+## Configuration
+
+| Setting | Purpose | Default |
+|---|---|---|
+| `ConnectionStrings__Default` | SQL Server connection | LocalDB in Development |
+| `Jwt__Key`, `Jwt__Issuer`, `Jwt__Audience` | Token signing; the app refuses to start without them (key ≥ 32 chars) | — |
+| `Admin__Email`, `Admin__Password` | Seed an Admin user at startup when both are set | — |
+| `Seed__Demo`, `Seed__CustomerEmail`, `Seed__CustomerPassword` | Demo catalogue, stock, customer and orders (Development only) | — |
+| `Storage__Endpoint`, `Storage__PublicEndpoint` | Internal S3 endpoint, and the one used to sign browser URLs | `http://localhost:9000` in Development |
+| `Storage__Bucket`, `Storage__AccessKey`, `Storage__SecretKey`, `Storage__Region` | Bucket and credentials | `coffeeshop-invoices`, `us-east-1` |
+| `Storage__CreateBucketIfMissing` | Create the private bucket at startup | `true` in Development |
+| `Outbox__Enabled`, `Outbox__PollIntervalMs`, `Outbox__BatchSize`, `Outbox__MaxAttempts` | Dispatcher loop (disable to host it separately) | `true`, `1000`, `20`, `5` |
+| `Pricing__DefaultCurrency`, `Pricing__AllowedCurrencies` | Default currency and the comma-separated currencies a new price may use (no conversion; the default must be in the list) | `MXN`, `MXN,USD` |
+| `Inventory__LowStockG`, `Inventory__CriticalStockG` | Stock status thresholds in grams (critical < low) | `2000`, `500` |
+| `Dev__ClockOffsetDays` | Shifts the app clock by whole days (Development only; startup fails elsewhere). Tokens and presigned URLs keep the real time | — |
+
+## Tests
+
+```bash
+dotnet test --nologo -v q
+```
+
+Docker must be running: integration tests start one shared SQL Server and one MinIO container. SQL Server tests in
+`Infrastructure.Tests` use a temporary LocalDB database on Windows.
+
+Web (Node.js 24 or 26, from `/web`):
+
+```bash
+npm ci
+npm run e2e:install    # Chromium for both test layers, inside node_modules
+npm test               # coverage check + Vitest component tests in Chromium
+npm run e2e            # Playwright page tests, desktop and mobile, API mocked
+npm start              # http://localhost:4200, /api proxied to the API on :5121
+```
+
+`npm run e2e:full` runs the purchase flow (`web/e2e/full/purchase-flow.spec.ts`) with no mocks against a running
+stack. It needs `E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD` equal to the stack's `Admin__Email` / `Admin__Password`. Its
+inventory KPI step expects a fresh demo seed, so run it against `scripts/dev` after `scripts/dev-reset`:
+
+```bash
+E2E_BASE_URL=http://localhost:4200 E2E_ADMIN_EMAIL=<Admin__Email> E2E_ADMIN_PASSWORD=<Admin__Password> npm run e2e:full
+```
+
+The run writes real data: a price for tomorrow, a restock, an order, and a USD price on the Mandheling 500 g SKU
+(prices are insert-only, so that SKU stays in USD until the next reset).
+
+After an API change, regenerate the contract with `UPDATE_OPENAPI=1 dotnet test --filter Committed_document` and the
+client with `npm run gen:api`.
+
+## Project structure
+
+```
+src/Domain           Entities, PriceResolver, order state machine
+src/Application      Use-case services and ports (IFileStorage, IMessageBus, IOrderService)
+src/Infrastructure   EF Core, Identity, outbox and bus, S3 storage, invoices, migrations, demo seeder
+src/Api              Minimal API endpoints, auth, OpenAPI, Dockerfile
+tests/*.Tests        Domain, Application, Infrastructure and Api (integration) tests
+web/                 Angular app: src/app (core, layout, shared, features, pages, generated api), e2e, testing/fixtures
+docs/                Architecture, development, manual test plan, known issues, backlog
+docker-compose.yml   sqlserver, minio, api, web (nginx)
+openapi.json         Committed API contract, kept in sync by a test
+```

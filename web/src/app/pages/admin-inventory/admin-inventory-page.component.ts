@@ -7,11 +7,13 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { Router } from '@angular/router';
 import { map } from 'rxjs';
 import { getInventoryMovements } from '../../api/fn/admin-inventory/get-inventory-movements';
+import { getInventorySummary } from '../../api/fn/admin-inventory/get-inventory-summary';
 import { listInventory } from '../../api/fn/admin-inventory/list-inventory';
 import { restockProduct } from '../../api/fn/admin-inventory/restock-product';
 import { ApiRx } from '../../core/http/api-rx.service';
 import { breakpointQueries } from '../../core/layout/breakpoints';
 import { formatGrams } from '../../features/admin/admin-rules';
+import { InventoryKpiBarComponent } from '../../features/admin/inventory-kpi-bar/inventory-kpi-bar.component';
 import { MovementCardsComponent } from '../../features/admin/movement-cards/movement-cards.component';
 import { MovementTableComponent } from '../../features/admin/movement-table/movement-table.component';
 import { RestockFormComponent } from '../../features/admin/restock-form/restock-form.component';
@@ -29,6 +31,7 @@ export const MOVEMENTS_PAGE_SIZE = 10;
   imports: [
     EmptyStateComponent,
     ErrorBannerComponent,
+    InventoryKpiBarComponent,
     MatCardModule,
     MatProgressSpinnerModule,
     MatSnackBarModule,
@@ -41,6 +44,7 @@ export const MOVEMENTS_PAGE_SIZE = 10;
   ],
   template: `
     <app-page-header title="Inventory" subtitle="Stock per product, in grams." />
+    <app-inventory-kpi-bar [summary]="summary.hasValue() ? summary.value() : null" [state]="summaryState()" (retry)="summary.reload()" />
     <app-error-banner class="error" [error]="error() ?? inventory.error() ?? movements.error() ?? null" />
 
     @if (inventory.isLoading() && !inventory.hasValue()) {
@@ -137,6 +141,11 @@ export class AdminInventoryPageComponent {
 
   protected readonly pageSize = MOVEMENTS_PAGE_SIZE;
   protected readonly inventory = rxResource({ stream: () => this.api.body(listInventory, undefined) });
+  protected readonly summary = rxResource({ stream: () => this.api.body(getInventorySummary, undefined) });
+  /** The KPI cards keep their last figures while a reload runs. */
+  protected readonly summaryState = computed(() =>
+    this.summary.error() ? 'error' : this.summary.hasValue() ? 'ready' : 'loading',
+  );
 
   protected readonly productId = computed(() => {
     const fromUrl = Number(this.product());
@@ -197,6 +206,9 @@ export class AdminInventoryPageComponent {
           );
           this.restockForm()?.reset();
           this.movements.reload();
+          // Statuses and KPIs are classified by the server's thresholds.
+          this.inventory.reload();
+          this.summary.reload();
           this.snackBar.open(`Added ${formatGrams(grams, this.locale)} to ${product.name}`, undefined, { duration: 4000 });
         },
         error: (error: unknown) => {

@@ -1,14 +1,43 @@
 import { MovementResponse } from '../../api/models/movement-response';
 import { PriceHistoryResponse } from '../../api/models/price-history-response';
 
-/** Products below this many grams are flagged "Low stock". */
-export const LOW_STOCK_THRESHOLD_G = 2000;
 /** The API's limits for one restock. */
 export const MIN_RESTOCK_GRAMS = 1;
 export const MAX_RESTOCK_GRAMS = 1_000_000;
 
-export function isLowStock(stockG: number): boolean {
-  return stockG < LOW_STOCK_THRESHOLD_G;
+/** How a status is shown: always an icon plus text, never color alone. */
+export interface StatusView {
+  label: string;
+  icon: string;
+}
+
+/** Price status from the API (computed on the server's clock, so the dev clock offset applies). */
+export type PriceStatus = 'Current' | 'Scheduled' | 'Superseded';
+
+const PRICE_STATUSES: Record<PriceStatus, StatusView> = {
+  Current: { label: 'Current', icon: 'check_circle' },
+  Scheduled: { label: 'Scheduled', icon: 'schedule' },
+  Superseded: { label: 'Superseded', icon: 'history' },
+};
+
+export function priceStatusView(status: string): StatusView & { status: PriceStatus } {
+  const known = (status in PRICE_STATUSES ? status : 'Superseded') as PriceStatus;
+  return { status: known, ...PRICE_STATUSES[known] };
+}
+
+/** Stock status from the API, classified with the server's Inventory thresholds. */
+export type StockStatus = 'Healthy' | 'Low' | 'Critical' | 'OutOfStock';
+
+const STOCK_STATUSES: Record<StockStatus, StatusView> = {
+  Healthy: { label: 'Healthy', icon: 'check_circle' },
+  Low: { label: 'Low stock', icon: 'warning' },
+  Critical: { label: 'Critical stock', icon: 'error' },
+  OutOfStock: { label: 'Out of stock', icon: 'block' },
+};
+
+export function stockStatusView(status: string): StatusView & { status: StockStatus } {
+  const known = (status in STOCK_STATUSES ? status : 'Healthy') as StockStatus;
+  return { status: known, ...STOCK_STATUSES[known] };
 }
 
 /** "20 kg", "1.25 kg": kilograms with up to three decimals (exact to the gram), in the app's LOCALE_ID. */

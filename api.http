@@ -10,6 +10,8 @@
 @customerToken = {{customerLogin.response.body.$.accessToken}}
 # Index 3 is the demo "Chiapas Altura" (the migration seed holds products 1-3); skus[0] is its 500 g whole bean.
 @chiapasSku = {{products.response.body.$[3].skus[0].id}}
+# Index 2 is the migration-seed "Mandheling"; its 500 g whole bean takes the USD price below, so demo SKUs stay in MXN.
+@mandhelingSku = {{products.response.body.$[2].skus[0].id}}
 
 ### Liveness and readiness (SQL Server and the storage bucket)
 # expected: 200
@@ -54,6 +56,14 @@ Content-Type: {{json}}
 
 { "skuId": {{chiapasSku}}, "amount": 1.00, "currency": "EUR", "effectiveFrom": "2030-01-01" }
 
+### An allowed non-default currency is accepted (prices are insert-only: a second run on the same date answers 409)
+# expected: 201
+POST {{baseUrl}}/prices
+Authorization: Bearer {{adminToken}}
+Content-Type: {{json}}
+
+{ "skuId": {{mandhelingSku}}, "amount": 15.00, "currency": "USD", "effectiveFrom": "2030-01-01" }
+
 ### Inventory with a status per product (Healthy | Low | Critical | OutOfStock)
 # expected: 200
 GET {{baseUrl}}/admin/inventory
@@ -78,6 +88,15 @@ Content-Type: {{json}}
 # expected: 403
 GET {{baseUrl}}/admin/inventory
 Authorization: Bearer {{customerToken}}
+
+### A customer cannot read the inventory KPIs
+# expected: 403
+GET {{baseUrl}}/admin/inventory/summary
+Authorization: Bearer {{customerToken}}
+
+### Anonymous callers cannot read the inventory KPIs
+# expected: 401
+GET {{baseUrl}}/admin/inventory/summary
 
 ### Anonymous callers cannot list orders
 # expected: 401
@@ -119,6 +138,16 @@ Content-Type: {{json}}
 # expected: 404
 GET {{baseUrl}}/orders/{{otherOrder.response.body.$.id}}
 Authorization: Bearer {{customerToken}}
+
+### --- Mixed currencies ---
+
+### A cart mixing currencies is refused: run after a USD price for Mandheling is current (manual test A9)
+# expected: 422 (before A9 both prices are MXN and this answers 201)
+POST {{baseUrl}}/orders
+Authorization: Bearer {{customerToken}}
+Content-Type: {{json}}
+
+{ "items": [{ "skuId": {{chiapasSku}}, "qty": 1 }, { "skuId": {{mandhelingSku}}, "qty": 1 }] }
 
 ### --- Order, pay, invoice ---
 

@@ -129,6 +129,13 @@ export const insufficientStock: ProblemDetails & { productId: number; requiredG:
   availableG: 400,
 };
 
+// POST /orders when the cart's current prices use more than one currency (prices are never converted).
+export const mixedCurrencyCheckout: ProblemDetails = {
+  status: 422,
+  title: 'Domain rule violated',
+  detail: 'All lines must share one currency, got MXN, USD.',
+};
+
 export const invoiceNotAvailable: ProblemDetails = {
   status: 409,
   title: 'Invoice unavailable',

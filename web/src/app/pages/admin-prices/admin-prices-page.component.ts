@@ -9,6 +9,7 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { Router } from '@angular/router';
 import { map } from 'rxjs';
 import { createPrice } from '../../api/fn/prices/create-price';
+import { getCurrencies } from '../../api/fn/prices/get-currencies';
 import { getPriceHistory } from '../../api/fn/prices/get-price-history';
 import { CatalogService, describeSku, grindLabel } from '../../core/catalog/catalog.service';
 import { ApiRx } from '../../core/http/api-rx.service';
@@ -41,12 +42,12 @@ const PAST_DATE_TITLE = 'Effective date in the past';
   ],
   template: `
     <app-page-header title="Prices" subtitle="Schedule new prices; past prices stay as they were." />
-    <app-error-banner class="error" [error]="error() ?? products.error() ?? history.error() ?? null" />
+    <app-error-banner class="error" [error]="error() ?? products.error() ?? currencies.error() ?? history.error() ?? null" />
 
     <mat-form-field class="sku-select">
       <mat-label>SKU</mat-label>
       <mat-select data-testid="sku-select" [value]="skuId()" (valueChange)="selectSku($event)">
-        @for (product of products.value() ?? []; track product.id) {
+        @for (product of products.hasValue() ? products.value() : []; track product.id) {
           <mat-optgroup [label]="product.name">
             @for (sku of product.skus; track sku.id) {
               <mat-option [value]="+sku.id">{{ product.name }} · {{ grindName(sku.grind) }} · {{ sku.sizeG }} g</mat-option>
@@ -72,7 +73,12 @@ const PAST_DATE_TITLE = 'Effective date in the past';
             }
           }
         </section>
-        <app-price-form [pending]="saving()" [conflict]="conflict()" (save)="create($event)" />
+        <app-price-form
+          [pending]="saving()"
+          [conflict]="conflict()"
+          [currencies]="currencies.hasValue() ? currencies.value() : null"
+          (save)="create($event)"
+        />
       </div>
     } @else if (!products.isLoading()) {
       <app-empty-state icon="sell" title="No SKUs" message="There are no SKUs to price yet." />
@@ -120,6 +126,7 @@ export class AdminPricesPageComponent {
   readonly sku = input<string | undefined>(undefined);
 
   protected readonly products = rxResource({ stream: () => this.catalog.products() });
+  protected readonly currencies = rxResource({ stream: () => this.api.body(getCurrencies, {}) });
   protected readonly skuId = computed(() => {
     const fromUrl = Number(this.sku());
     if (Number.isInteger(fromUrl) && fromUrl > 0) return fromUrl;
