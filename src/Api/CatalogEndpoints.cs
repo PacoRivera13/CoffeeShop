@@ -27,7 +27,7 @@ public static class CatalogEndpoints
         var products = await catalog.GetProductsAsync(ct);
 
         return Results.Ok(products.Select(p => new ProductResponse(
-            p.Id, p.Name, p.Origin, p.Roast,
+            p.Id, p.Name, p.Origin, p.OriginCountryCode, p.Roast,
             p.Skus.Select(s => new SkuResponse(s.Id, s.Grind.ToString(), s.SizeG)).ToList())));
     }
 
@@ -56,7 +56,9 @@ public static class CatalogEndpoints
     }
 }
 
-public sealed record ProductResponse(int Id, string Name, string Origin, string Roast, IReadOnlyList<SkuResponse> Skus);
+/// <param name="OriginCountryCode">ISO 3166-1 alpha-2 code of the origin country, or null when unknown.</param>
+public sealed record ProductResponse(
+    int Id, string Name, string Origin, string? OriginCountryCode, string Roast, IReadOnlyList<SkuResponse> Skus);
 
 public sealed record SkuResponse(int Id, string Grind, int SizeG);
 

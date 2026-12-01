@@ -5,6 +5,27 @@
     "version": "1.0.0"
   },
   "paths": {
+    "/pricing/currencies": {
+      "get": {
+        "tags": [
+          "Prices"
+        ],
+        "summary": "Returns the default currency and the currencies a price may use. There is no currency conversion.",
+        "operationId": "GetCurrencies",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrenciesResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/outbox": {
       "get": {
         "tags": [
@@ -405,7 +426,7 @@
         "tags": [
           "Prices"
         ],
-        "summary": "Returns the full price history of a SKU, latest first. Requires the Admin role.",
+        "summary": "Returns the full price history of a SKU, latest first, each with its status (Current, Scheduled or Superseded). Requires the Admin role.",
         "operationId": "GetPriceHistory",
         "parameters": [
           {
@@ -900,7 +921,7 @@
         "tags": [
           "Admin inventory"
         ],
-        "summary": "Lists every product with its stock in grams and its latest movement. Requires the Admin role.",
+        "summary": "Lists every product with its stock in grams, its stock status and its latest movement. Requires the Admin role.",
         "operationId": "ListInventory",
         "responses": {
           "200": {
@@ -912,6 +933,47 @@
                   "items": {
                     "$ref": "#/components/schemas/InventoryResponse"
                   }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/inventory/summary": {
+      "get": {
+        "tags": [
+          "Admin inventory"
+        ],
+        "summary": "Returns total stock and how many products are Healthy, Low, Critical or OutOfStock. Requires the Admin role.",
+        "operationId": "GetInventorySummary",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventorySummaryResponse"
                 }
               }
             }
@@ -1281,6 +1343,24 @@
           }
         }
       },
+      "CurrenciesResponse": {
+        "required": [
+          "default",
+          "allowed"
+        ],
+        "type": "object",
+        "properties": {
+          "default": {
+            "type": "string"
+          },
+          "allowed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "CurrentUserResponse": {
         "required": [
           "sub",
@@ -1397,7 +1477,8 @@
           "productId",
           "name",
           "stockG",
-          "lastMovementAt"
+          "lastMovementAt",
+          "status"
         ],
         "type": "object",
         "properties": {
@@ -1426,6 +1507,65 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "InventorySummaryResponse": {
+        "required": [
+          "totalStockG",
+          "healthyCount",
+          "lowCount",
+          "criticalCount",
+          "outOfStockCount",
+          "thresholds"
+        ],
+        "type": "object",
+        "properties": {
+          "totalStockG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "healthyCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "lowCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "criticalCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "outOfStockCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "thresholds": {
+            "$ref": "#/components/schemas/StockThresholdsResponse"
           }
         }
       },
@@ -1864,7 +2004,8 @@
           "amount",
           "currency",
           "effectiveFrom",
-          "isCurrent"
+          "isCurrent",
+          "status"
         ],
         "type": "object",
         "properties": {
@@ -1893,6 +2034,9 @@
           },
           "isCurrent": {
             "type": "boolean"
+          },
+          "status": {
+            "type": "string"
           }
         }
       },
@@ -1987,6 +2131,7 @@
           "id",
           "name",
           "origin",
+          "originCountryCode",
           "roast",
           "skus"
         ],
@@ -2005,6 +2150,12 @@
           },
           "origin": {
             "type": "string"
+          },
+          "originCountryCode": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "roast": {
             "type": "string"
@@ -2139,10 +2290,38 @@
             "format": "int32"
           }
         }
+      },
+      "StockThresholdsResponse": {
+        "required": [
+          "lowG",
+          "criticalG"
+        ],
+        "type": "object",
+        "properties": {
+          "lowG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "criticalG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
       }
     }
   },
   "tags": [
+    {
+      "name": "Prices"
+    },
     {
       "name": "Admin outbox"
     },
@@ -2151,9 +2330,6 @@
     },
     {
       "name": "Auth"
-    },
-    {
-      "name": "Prices"
     },
     {
       "name": "Orders"

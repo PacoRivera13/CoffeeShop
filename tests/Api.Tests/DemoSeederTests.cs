@@ -164,6 +164,61 @@ public class DemoSeederTests(MsSqlFixture fixture)
     }
 
     [Fact]
+    public async Task Demo_products_carry_their_origin_country_code()
+    {
+        var products = await (await fixture.DemoFactoryAsync()).CreateClient().GetFromJsonAsync<ProductResponse[]>("/products");
+
+        var codes = DemoProducts.ToDictionary(n => n, n => products!.Where(p => p.Name == n).MaxBy(p => p.Id)!.OriginCountryCode);
+        Assert.Equal(
+            new Dictionary<string, string?>
+            {
+                ["Chiapas Altura"] = "MX", ["Veracruz Pluma"] = "MX", ["Oaxaca Pluma Hidalgo"] = "MX",
+                ["Huehuetenango"] = "GT", ["Yirgacheffe"] = "ET", ["Cerrado"] = "BR",
+            },
+            codes);
+        Assert.Equal("Mexico, Chiapas", products!.Single(p => p.Name == "Chiapas Altura").Origin);
+    }
+
+    [Fact]
+    public async Task Veracruz_history_shows_a_price_decrease()
+    {
+        await using var factory = await fixture.CreateDemoDatabaseFactoryAsync(
+            ("Admin:Email", fixture.AdminEmail), ("Admin:Password", fixture.AdminPassword));
+        var admin = await MsSqlFixture.ClientForAsync(factory, fixture.AdminEmail, fixture.AdminPassword);
+        var sku = (await DemoProductAsync("Veracruz Pluma")).Skus.Single(s => s is { Grind: Grind.WholeBean, SizeG: 500 });
+
+        var history = (await admin.GetFromJsonAsync<PriceHistoryResponse[]>($"/skus/{sku.Id}/prices"))!;
+
+        Assert.Equal([(179m, "Current"), (199m, "Superseded")], history.Select(p => (p.Amount, p.Status)));
+        Assert.Equal(Today.AddDays(-200), history[1].EffectiveFrom);
+    }
+
+    [Fact]
+    public async Task Inventory_summary_reflects_the_demo_stock()
+    {
+        await using var factory = await fixture.CreateDemoDatabaseFactoryAsync(
+            ("Admin:Email", fixture.AdminEmail), ("Admin:Password", fixture.AdminPassword));
+        var admin = await MsSqlFixture.ClientForAsync(factory, fixture.AdminEmail, fixture.AdminPassword);
+
+        var summary = (await admin.GetFromJsonAsync<InventorySummaryResponse>("/admin/inventory/summary"))!;
+        var inventory = (await admin.GetFromJsonAsync<InventoryResponse[]>("/admin/inventory"))!;
+
+        // The 6 demo products: Chiapas, Veracruz, Oaxaca and Huehuetenango healthy, Yirgacheffe (1500 g) low,
+        // Cerrado (400 g) critical.
+        var demoIds = new List<int>();
+        foreach (var name in DemoProducts)
+            demoIds.Add((await DemoProductAsync(name)).Id);
+        var demo = inventory.Where(i => demoIds.Contains(i.ProductId)).ToList();
+        int Count(string status) => demo.Count(i => i.Status == status);
+        Assert.Equal((4, 1, 1, 0), (Count("Healthy"), Count("Low"), Count("Critical"), Count("OutOfStock")));
+
+        // The summary also counts the 3 migration-seed products, which the AddOrdering migration stocked with 20000 g each.
+        Assert.Equal((7, 1, 1, 0), (summary.HealthyCount, summary.LowCount, summary.CriticalCount, summary.OutOfStockCount));
+        Assert.Equal(13_500 + 11_000 + 7_500 + 6_000 + 1_500 + 400 + 3 * 20_000, summary.TotalStockG);
+        Assert.Equal(new StockThresholdsResponse(2_000, 500), summary.Thresholds);
+    }
+
+    [Fact]
     public async Task Ordering_a_500_g_bag_of_Cerrado_is_refused_for_lack_of_stock()
     {
         var factory = await fixture.DemoFactoryAsync();

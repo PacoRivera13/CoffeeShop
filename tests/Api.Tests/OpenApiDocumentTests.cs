@@ -33,6 +33,9 @@ public class OpenApiDocumentTests(TestApiFactory factory) : IClassFixture<TestAp
 
     [Theory]
     [InlineData("/admin/inventory", "get", "200,401,403")]
+    [InlineData("/admin/inventory/summary", "get", "200,401,403")]
+    [InlineData("/pricing/currencies", "get", "200")]
+    [InlineData("/prices", "post", "201,400,401,403,404,409,422")]
     [InlineData("/admin/inventory/{productId}/restock", "post", "201,400,401,403,404,422")]
     [InlineData("/admin/inventory/{productId}/movements", "get", "200,400,401,403,404")]
     [InlineData("/orders/{id}/invoice", "get", "200,202,401,404,409")]

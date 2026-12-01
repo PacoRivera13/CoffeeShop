@@ -25,16 +25,17 @@ public static class DemoSeeder
     public const string MarkerProduct = "Chiapas Altura";
     private const string CancelledKey = "demo-cancelled";
 
-    private sealed record DemoProduct(string Name, string Origin, string Roast, decimal Price500, decimal Price1000, int StockG);
+    private sealed record DemoProduct(
+        string Name, string Origin, string CountryCode, string Roast, decimal Price500, decimal Price1000, int StockG);
 
     private static readonly DemoProduct[] Catalogue =
     [
-        new(MarkerProduct, "Mexico, Chiapas", "Medium", 189m, 349m, 15_000),
-        new("Veracruz Pluma", "Mexico, Veracruz", "Medium-Dark", 179m, 329m, 12_000),
-        new("Oaxaca Pluma Hidalgo", "Mexico, Oaxaca", "Medium", 219m, 409m, 8_000),
-        new("Huehuetenango", "Guatemala", "Medium", 209m, 389m, 6_000),
-        new("Yirgacheffe", "Ethiopia", "Light", 259m, 489m, 1_500),
-        new("Cerrado", "Brazil", "Dark", 169m, 309m, 400),
+        new(MarkerProduct, "Mexico, Chiapas", "MX", "Medium", 189m, 349m, 15_000),
+        new("Veracruz Pluma", "Mexico, Veracruz", "MX", "Medium-Dark", 179m, 329m, 12_000),
+        new("Oaxaca Pluma Hidalgo", "Mexico, Oaxaca", "MX", "Medium", 219m, 409m, 8_000),
+        new("Huehuetenango", "Guatemala", "GT", "Medium", 209m, 389m, 6_000),
+        new("Yirgacheffe", "Ethiopia", "ET", "Light", 259m, 489m, 1_500),
+        new("Cerrado", "Brazil", "BR", "Dark", 169m, 309m, 400),
     ];
 
     public static bool IsEnabled(IConfiguration configuration) => configuration.GetValue<bool>(FlagKey);
@@ -77,7 +78,7 @@ public static class DemoSeeder
 
         var now = sp.GetRequiredService<TimeProvider>().GetUtcNow();
         var today = new DateTimeOffset(now.UtcDateTime.Date, TimeSpan.Zero);
-        var currency = sp.GetRequiredService<PricingSettings>().Currency;
+        var currency = sp.GetRequiredService<PricingSettings>().DefaultCurrency;
 
         var (productIds, skus) = await db.Products.AnyAsync(p => p.Name == MarkerProduct, ct)
             ? await LoadCatalogueAsync(db, ct)
@@ -116,7 +117,7 @@ public static class DemoSeeder
         var current = today.AddDays(-90);
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
-        var products = Catalogue.Select(d => (Demo: d, Product: new Product(0, d.Name, d.Origin, d.Roast))).ToList();
+        var products = Catalogue.Select(d => (Demo: d, Product: new Product(0, d.Name, d.Origin, d.Roast, d.CountryCode))).ToList();
         db.Products.AddRange(products.Select(p => p.Product));
         await db.SaveChangesAsync(ct);
 
@@ -134,9 +135,12 @@ public static class DemoSeeder
             var amount = size == 500 ? demo.Price500 : demo.Price1000;
             db.EffectivePrices.Add(new EffectivePrice(0, sku.Id, amount, currency, current));
 
-            // History: Chiapas was cheaper a year ago. Future pricing: Yirgacheffe goes up 10% in a week.
+            // History: Chiapas was cheaper a year ago, Veracruz dearer 200 days ago. Future pricing: Yirgacheffe goes up
+            // 10% in a week.
             if (name == MarkerProduct)
                 db.EffectivePrices.Add(new EffectivePrice(0, sku.Id, size == 500 ? 169m : 315m, currency, today.AddDays(-400)));
+            if (name == "Veracruz Pluma")
+                db.EffectivePrices.Add(new EffectivePrice(0, sku.Id, size == 500 ? 199m : 369m, currency, today.AddDays(-200)));
             if (name == "Yirgacheffe")
                 db.EffectivePrices.Add(new EffectivePrice(0, sku.Id, decimal.Round(amount * 1.10m, 2), currency, today.AddDays(7)));
         }

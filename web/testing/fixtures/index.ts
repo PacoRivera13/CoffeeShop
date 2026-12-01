@@ -1,7 +1,9 @@
 // Typed API payloads for tests, built from the models generated from openapi.json, so a contract change breaks
 // the tests at compile time instead of letting them mock a response the API no longer sends.
+import type { CurrenciesResponse } from '../../src/app/api/models/currencies-response';
 import type { HttpValidationProblemDetails } from '../../src/app/api/models/http-validation-problem-details';
 import type { InventoryResponse } from '../../src/app/api/models/inventory-response';
+import type { InventorySummaryResponse } from '../../src/app/api/models/inventory-summary-response';
 import type { InvoiceResponse } from '../../src/app/api/models/invoice-response';
 import type { LoginResponse } from '../../src/app/api/models/login-response';
 import type { MovementPageResponse } from '../../src/app/api/models/movement-page-response';
@@ -51,6 +53,7 @@ export const products: ProductResponse[] = [
     id: 1,
     name: 'Ethiopia Yirgacheffe',
     origin: 'Ethiopia',
+    originCountryCode: 'ET',
     roast: 'Light',
     skus: [
       { id: 11, grind: 'WholeBean', sizeG: 500 },
@@ -62,6 +65,7 @@ export const products: ProductResponse[] = [
     id: 2,
     name: 'Colombia Huila',
     origin: 'Colombia',
+    originCountryCode: 'CO',
     roast: 'Medium',
     skus: [{ id: 21, grind: 'Ground', sizeG: 500 }],
   },
@@ -114,9 +118,9 @@ export const invoiceNotAvailable: ProblemDetails = {
 
 // Admin: price history (deliberately not sorted, the UI sorts it), inventory and the stock ledger.
 export const priceHistory: PriceHistoryResponse[] = [
-  { id: 1100, amount: 280, currency: 'MXN', effectiveFrom: '2026-01-01T00:00:00Z', isCurrent: false },
-  { id: 1102, amount: 320, currency: 'MXN', effectiveFrom: '2027-01-01T00:00:00Z', isCurrent: false },
-  { id: 1101, amount: 300, currency: 'MXN', effectiveFrom: '2026-06-01T00:00:00Z', isCurrent: true },
+  { id: 1100, amount: 280, currency: 'MXN', effectiveFrom: '2026-01-01T00:00:00Z', isCurrent: false, status: 'Superseded' },
+  { id: 1102, amount: 320, currency: 'MXN', effectiveFrom: '2027-01-01T00:00:00Z', isCurrent: false, status: 'Scheduled' },
+  { id: 1101, amount: 300, currency: 'MXN', effectiveFrom: '2026-06-01T00:00:00Z', isCurrent: true, status: 'Current' },
 ];
 
 export function priceCreated(skuId: number, amount: number, effectiveFrom: string): PriceCreatedResponse {
@@ -136,9 +140,20 @@ export const pastDatePrice: ProblemDetails = {
 };
 
 export const inventory: InventoryResponse[] = [
-  { productId: 1, name: 'Ethiopia Yirgacheffe', stockG: 20000, lastMovementAt: '2026-11-20T09:00:00Z' },
-  { productId: 2, name: 'Colombia Huila', stockG: 1500, lastMovementAt: '2026-11-21T09:00:00Z' },
+  { productId: 1, name: 'Ethiopia Yirgacheffe', stockG: 20000, lastMovementAt: '2026-11-20T09:00:00Z', status: 'Healthy' },
+  { productId: 2, name: 'Colombia Huila', stockG: 1500, lastMovementAt: '2026-11-21T09:00:00Z', status: 'Low' },
 ];
+
+export const inventorySummary: InventorySummaryResponse = {
+  totalStockG: 21500,
+  healthyCount: 1,
+  lowCount: 1,
+  criticalCount: 0,
+  outOfStockCount: 0,
+  thresholds: { lowG: 2000, criticalG: 500 },
+};
+
+export const currencies: CurrenciesResponse = { default: 'MXN', allowed: ['MXN', 'USD'] };
 
 export function movement(overrides: Partial<MovementResponse> = {}): MovementResponse {
   return { id: 1, deltaG: 20000, reason: 'Restock', orderId: null, createdAt: '2026-11-20T09:00:00Z', ...overrides };

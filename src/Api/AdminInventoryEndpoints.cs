@@ -14,8 +14,15 @@ public static class AdminInventoryEndpoints
 
         inventory.MapGet("", ListInventory)
             .WithName("ListInventory")
-            .WithSummary("Lists every product with its stock in grams and its latest movement. Requires the Admin role.")
+            .WithSummary("Lists every product with its stock in grams, its stock status and its latest movement. Requires the Admin role.")
             .Produces<IReadOnlyList<InventoryResponse>>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
+
+        inventory.MapGet("/summary", GetSummary)
+            .WithName("GetInventorySummary")
+            .WithSummary("Returns total stock and how many products are Healthy, Low, Critical or OutOfStock. Requires the Admin role.")
+            .Produces<InventorySummaryResponse>()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);
 
@@ -39,9 +46,17 @@ public static class AdminInventoryEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound);
     }
 
-    private static async Task<IResult> ListInventory(IInventoryService inventory, CancellationToken ct) =>
+    private static async Task<IResult> ListInventory(IInventoryService inventory, InventorySettings settings, CancellationToken ct) =>
         Results.Ok((await inventory.ListAsync(ct))
-            .Select(i => new InventoryResponse(i.ProductId, i.Name, i.StockG, i.LastMovementAt)));
+            .Select(i => new InventoryResponse(i.ProductId, i.Name, i.StockG, i.LastMovementAt, settings.Classify(i.StockG).ToString())));
+
+    private static async Task<IResult> GetSummary(IInventoryService inventory, InventorySettings settings, CancellationToken ct)
+    {
+        var summary = InventorySummary.From(await inventory.ListAsync(ct), settings);
+        return Results.Ok(new InventorySummaryResponse(
+            summary.TotalStockG, summary.HealthyCount, summary.LowCount, summary.CriticalCount, summary.OutOfStockCount,
+            new StockThresholdsResponse(settings.LowStockG, settings.CriticalStockG)));
+    }
 
     private static async Task<IResult> Restock(int productId, RestockRequest request, IInventoryService inventory, CancellationToken ct)
     {
@@ -89,7 +104,13 @@ public static class AdminInventoryEndpoints
         Results.ValidationProblem(new Dictionary<string, string[]> { ["body"] = [message] });
 }
 
-public sealed record InventoryResponse(int ProductId, string Name, int StockG, DateTimeOffset? LastMovementAt);
+/// <param name="Status">Healthy, Low, Critical or OutOfStock against Inventory:LowStockG and Inventory:CriticalStockG.</param>
+public sealed record InventoryResponse(int ProductId, string Name, int StockG, DateTimeOffset? LastMovementAt, string Status);
+
+public sealed record StockThresholdsResponse(int LowG, int CriticalG);
+
+public sealed record InventorySummaryResponse(
+    long TotalStockG, int HealthyCount, int LowCount, int CriticalCount, int OutOfStockCount, StockThresholdsResponse Thresholds);
 
 public sealed record RestockRequest(int? Grams);
 

@@ -6,7 +6,7 @@ import { StockRowComponent } from './stock-row.component';
 
 describe('StockRowComponent', () => {
   async function render(stockG: number, selected = false) {
-    const item: InventoryResponse = { productId: 1, name: 'Ethiopia Yirgacheffe', stockG, lastMovementAt: null };
+    const item: InventoryResponse = { productId: 1, name: 'Ethiopia Yirgacheffe', stockG, lastMovementAt: null, status: 'Healthy' };
     const fixture = TestBed.createComponent(StockRowComponent);
     fixture.componentRef.setInput('item', item);
     fixture.componentRef.setInput('selected', selected);

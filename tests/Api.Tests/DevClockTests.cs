@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using CoffeeShop.Domain.Entities;
 using CoffeeShop.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -32,6 +33,33 @@ public partial class DevClockTests(MsSqlFixture fixture)
 
         Assert.Equal(284.90m, shiftedPrice!.Amount);
         Assert.Equal(259m, realPrice!.Amount);
+    }
+
+    [Fact]
+    public async Task Price_history_status_follows_the_dev_clock()
+    {
+        (string, string)[] adminSettings = [("Admin:Email", fixture.AdminEmail), ("Admin:Password", fixture.AdminPassword)];
+        await using var shifted = await fixture.CreateDemoDatabaseFactoryAsync([("Dev:ClockOffsetDays", "8"), .. adminSettings]);
+        await using var real = await fixture.CreateDemoDatabaseFactoryAsync(adminSettings);
+        int skuId;
+        using (var scope = real.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<CoffeeShopDbContext>();
+            skuId = await db.Skus
+                .Where(s => s.Grind == Grind.WholeBean && s.SizeG == 500
+                    && s.ProductId == db.Products.Where(p => p.Name == "Yirgacheffe").Max(p => p.Id))
+                .Select(s => s.Id).SingleAsync();
+        }
+
+        async Task<(decimal, string)[]> HistoryAsync(WebApplicationFactory<Program> factory)
+        {
+            var client = await MsSqlFixture.ClientForAsync(factory, fixture.AdminEmail, fixture.AdminPassword);
+            var history = await client.GetFromJsonAsync<PriceHistoryResponse[]>($"/skus/{skuId}/prices");
+            return history!.Select(p => (p.Amount, p.Status)).ToArray();
+        }
+
+        Assert.Equal([(284.90m, "Scheduled"), (259m, "Current")], await HistoryAsync(real));
+        Assert.Equal([(284.90m, "Current"), (259m, "Superseded")], await HistoryAsync(shifted));
     }
 
     [Fact]

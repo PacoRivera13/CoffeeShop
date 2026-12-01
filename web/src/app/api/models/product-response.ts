@@ -6,6 +6,7 @@ export interface ProductResponse {
   id: (number | string);
   name: string;
   origin: string;
+  originCountryCode: (string | null);
   roast: string;
   skus: Array<SkuResponse>;
 }

@@ -5,5 +5,6 @@ export interface InventoryResponse {
   lastMovementAt: (string | null);
   name: string;
   productId: (number | string);
+  status: string;
   stockG: (number | string);
 }

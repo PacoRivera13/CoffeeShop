@@ -22,7 +22,7 @@ public static class PriceEndpoints
 
         prices.MapGet("/skus/{id:int}/prices", GetPriceHistory)
             .WithName("GetPriceHistory")
-            .WithSummary("Returns the full price history of a SKU, latest first. Requires the Admin role.")
+            .WithSummary("Returns the full price history of a SKU, latest first, each with its status (Current, Scheduled or Superseded). Requires the Admin role.")
             .Produces<IReadOnlyList<PriceHistoryResponse>>()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
@@ -48,6 +48,10 @@ public static class PriceEndpoints
                 statusCode: StatusCodes.Status422UnprocessableEntity,
                 title: "Effective date in the past",
                 detail: "effectiveFrom must be today (UTC) or later."),
+            CreatePriceResult.UnsupportedCurrency unsupported => Results.Problem(
+                statusCode: StatusCodes.Status422UnprocessableEntity,
+                title: "Unsupported currency",
+                detail: $"currency must be one of {string.Join(", ", unsupported.Allowed)}; there is no currency conversion."),
             CreatePriceResult.SkuNotFound => SkuNotFound(skuId),
             CreatePriceResult.Duplicate => Results.Problem(
                 statusCode: StatusCodes.Status409Conflict,
@@ -64,7 +68,7 @@ public static class PriceEndpoints
         return history is null
             ? SkuNotFound(id)
             : Results.Ok(history.Select(item => new PriceHistoryResponse(
-                item.Price.Id, item.Price.Amount, item.Price.Currency, item.Price.EffectiveFrom, item.IsCurrent)));
+                item.Price.Id, item.Price.Amount, item.Price.Currency, item.Price.EffectiveFrom, item.IsCurrent, item.Status.ToString())));
     }
 
     private static IResult SkuNotFound(int id) =>
@@ -78,4 +82,5 @@ public sealed record CreatePriceRequest(int? SkuId, decimal? Amount, string? Cur
 
 public sealed record PriceCreatedResponse(int Id, int SkuId, decimal Amount, string Currency, DateTimeOffset EffectiveFrom);
 
-public sealed record PriceHistoryResponse(int Id, decimal Amount, string Currency, DateTimeOffset EffectiveFrom, bool IsCurrent);
+/// <param name="Status">Current, Scheduled or Superseded, relative to the application clock.</param>
+public sealed record PriceHistoryResponse(int Id, decimal Amount, string Currency, DateTimeOffset EffectiveFrom, bool IsCurrent, string Status);

@@ -25,17 +25,44 @@ public abstract record CreatePriceResult
     public sealed record SkuNotFound : CreatePriceResult;
 
     public sealed record Duplicate : CreatePriceResult;
+
+    /// <summary>The currency is not in Pricing:AllowedCurrencies.</summary>
+    public sealed record UnsupportedCurrency(IReadOnlyList<string> Allowed) : CreatePriceResult;
 }
 
-public sealed record PriceHistoryItem(EffectivePrice Price, bool IsCurrent);
+/// <summary>Where a price stands relative to the application clock.</summary>
+public enum PriceStatus
+{
+    /// <summary>The price in force now.</summary>
+    Current,
 
-/// <summary>The single currency the store sells in; orders cannot mix currencies, so every new price must use it.</summary>
-public sealed record PricingSettings(string Currency);
+    /// <summary>Effective in the future.</summary>
+    Scheduled,
+
+    /// <summary>Was in force before the current price.</summary>
+    Superseded,
+}
+
+public sealed record PriceHistoryItem(EffectivePrice Price, PriceStatus Status)
+{
+    public bool IsCurrent => Status == PriceStatus.Current;
+}
+
+/// <summary>
+/// Currencies a price may be written in. There is no conversion: a cart whose prices mix currencies cannot be ordered.
+/// </summary>
+public sealed record PricingSettings(string DefaultCurrency, IReadOnlyList<string> AllowedCurrencies)
+{
+    public bool IsAllowed(string currency) => AllowedCurrencies.Contains(currency, StringComparer.Ordinal);
+}
 
 public sealed class PriceService(ICatalogReadStore catalog, IPriceStore prices, PricingSettings pricing, TimeProvider clock)
 {
     public async Task<CreatePriceResult> CreateAsync(CreatePriceCommand command, CancellationToken ct)
     {
+        if (!pricing.IsAllowed(command.Currency))
+            return new CreatePriceResult.UnsupportedCurrency(pricing.AllowedCurrencies);
+
         EffectivePrice price;
         try
         {
@@ -45,9 +72,6 @@ public sealed class PriceService(ICatalogReadStore catalog, IPriceStore prices, 
         {
             return new CreatePriceResult.Invalid(ex.Message);
         }
-
-        if (command.Currency != pricing.Currency)
-            return new CreatePriceResult.Invalid($"Prices must be in the store currency {pricing.Currency}, got '{command.Currency}'.");
 
         if (command.EffectiveFrom.UtcDateTime.Date < clock.GetUtcNow().UtcDateTime.Date)
             return new CreatePriceResult.PastDate();
@@ -68,15 +92,21 @@ public sealed class PriceService(ICatalogReadStore catalog, IPriceStore prices, 
         if (history.Count == 0 && !await catalog.SkuExistsAsync(skuId, ct))
             return null;
 
-        var current = ResolveCurrent(history);
-        return history.Select(p => new PriceHistoryItem(p, p == current)).ToList();
+        var now = clock.GetUtcNow();
+        var current = ResolveCurrent(history, now);
+        return history.Select(p => new PriceHistoryItem(p, StatusOf(p, current, now))).ToList();
     }
 
-    private EffectivePrice? ResolveCurrent(IReadOnlyList<EffectivePrice> history)
+    private static PriceStatus StatusOf(EffectivePrice price, EffectivePrice? current, DateTimeOffset now) =>
+        price == current ? PriceStatus.Current
+        : price.EffectiveFrom > now ? PriceStatus.Scheduled
+        : PriceStatus.Superseded;
+
+    private static EffectivePrice? ResolveCurrent(IReadOnlyList<EffectivePrice> history, DateTimeOffset now)
     {
         try
         {
-            return PriceResolver.Resolve(history, clock.GetUtcNow());
+            return PriceResolver.Resolve(history, now);
         }
         catch (NoEffectivePriceException)
         {

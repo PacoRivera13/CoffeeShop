@@ -9,9 +9,9 @@ internal static class SeedData
 
     public static readonly Product[] Products =
     [
-        new(1, "Yirgacheffe", "Ethiopia", "Light"),
-        new(2, "Huila", "Colombia", "Medium"),
-        new(3, "Mandheling", "Indonesia", "Dark"),
+        new(1, "Yirgacheffe", "Ethiopia", "Light", "ET"),
+        new(2, "Huila", "Colombia", "Medium", "CO"),
+        new(3, "Mandheling", "Indonesia", "Dark", "ID"),
     ];
 
     public static readonly Sku[] Skus =

@@ -101,3 +101,10 @@
 - api.http uses REST Client request-variable syntax (also Visual Studio); httpyac does not support it, so it was verified by replaying the same requests with a script.
 - The catalogue page is public (GET /products was already anonymous); anonymous cards show "Sign in to buy" linking to /login?returnUrl=/, while cart, orders and admin stay behind authGuard.
 - The full-stack purchase spec locates the product by position (first in id order), since product names are not unique once the demo seed runs.
+- UX-1: Pricing__Currency is replaced by Pricing__DefaultCurrency + Pricing__AllowedCurrencies (comma-separated, trimmed); the old key fails startup so it is not silently ignored.
+- UX-1: POST /prices checks the allowed list first, so any other currency (even malformed, e.g. "usd") is 422; amount errors stay 400.
+- UX-1: no currency conversion; checkout of a cart that mixes currencies answers 422 (Order.Place -> InvalidOrderException).
+- UX-1: OriginCountryCode is format-checked only (two uppercase letters, binary-collation DB check), not against the ISO list; migration-seed products get ET, CO, ID.
+- UX-1: stock status adds OutOfStock (0 g, including never-stocked products) to Healthy|Low|Critical; thresholds are inclusive (<= critical, <= low).
+- UX-1: Veracruz's older 199/369 MXN price (today - 200 days) is only written by a fresh demo seed; existing dev databases need scripts/dev-reset.
+- UX-1: price and stock statuses are exposed as strings, like Order.status, not as OpenAPI enums.

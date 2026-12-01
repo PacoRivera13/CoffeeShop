@@ -151,13 +151,7 @@ public class PriceEndpointsTests(MsSqlFixture fixture)
     [InlineData(0, "MXN")]
     [InlineData(-1, "MXN")]
     [InlineData(1.999, "MXN")]
-    [InlineData(1, "eur")]
-    [InlineData(1, "EURO")]
-    [InlineData(1, "EUX")]
-    [InlineData(1, "")]
-    [InlineData(1, "USD")]
-    [InlineData(1, "EUR")]
-    public async Task Invalid_amount_or_currency_is_bad_request(double amount, string currency)
+    public async Task Invalid_amount_is_bad_request(double amount, string currency)
     {
         var skuId = await NewSkuAsync();
         var admin = await fixture.AdminClientAsync();
@@ -165,6 +159,45 @@ public class PriceEndpointsTests(MsSqlFixture fixture)
         var response = await admin.PostAsJsonAsync("/prices", new CreatePriceRequest(skuId, (decimal)amount, currency, Iso(Tomorrow)));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("eur")]
+    [InlineData("EURO")]
+    [InlineData("EUX")]
+    [InlineData("")]
+    [InlineData("EUR")]
+    [InlineData("usd")]
+    public async Task Currency_outside_the_allowed_list_is_unprocessable(string currency)
+    {
+        var skuId = await NewSkuAsync();
+        var admin = await fixture.AdminClientAsync();
+
+        var response = await admin.PostAsJsonAsync("/prices", new CreatePriceRequest(skuId, 12m, currency, Iso(Tomorrow)));
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        Assert.Contains("MXN, USD", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task An_allowed_non_default_currency_is_accepted()
+    {
+        var skuId = await NewSkuAsync();
+        var admin = await fixture.AdminClientAsync();
+
+        var response = await admin.PostAsJsonAsync("/prices", new CreatePriceRequest(skuId, 12m, "USD", Iso(Tomorrow)));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.Equal("USD", (await response.Content.ReadFromJsonAsync<PriceCreatedResponse>())!.Currency);
+    }
+
+    [Fact]
+    public async Task Currencies_are_listed_anonymously()
+    {
+        var currencies = await _anonymous.GetFromJsonAsync<CurrenciesResponse>("/pricing/currencies");
+
+        Assert.Equal("MXN", currencies!.Default);
+        Assert.Equal(["MXN", "USD"], currencies.Allowed);
     }
 
     [Theory]
@@ -208,6 +241,7 @@ public class PriceEndpointsTests(MsSqlFixture fixture)
         Assert.NotNull(history);
         Assert.Equal([40m, 30m, 20m, InitialAmount], history.Select(p => p.Amount));
         Assert.Equal([false, false, true, false], history.Select(p => p.IsCurrent));
+        Assert.Equal(["Scheduled", "Scheduled", "Current", "Superseded"], history.Select(p => p.Status));
     }
 
     [Fact]
@@ -219,7 +253,8 @@ public class PriceEndpointsTests(MsSqlFixture fixture)
 
         var history = await admin.GetFromJsonAsync<PriceHistoryResponse[]>($"/skus/{skuId}/prices");
 
-        Assert.False(Assert.Single(history!).IsCurrent);
+        var only = Assert.Single(history!);
+        Assert.Equal((false, "Scheduled"), (only.IsCurrent, only.Status));
     }
 
     [Fact]

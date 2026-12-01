@@ -4,8 +4,8 @@ Deliberate deferrals found during the 6c verification pass. Each entry: symptom,
 
 ## Duplicate product names in the local catalogue
 
-- **Symptom:** a dev database lists 9 products, two of them named "Yirgacheffe" (one Ethiopian demo product with stock,
-  one legacy product without stock). Cards, inventory rows and their accessible names ("Manage Yirgacheffe") cannot be
+- **Symptom:** a dev database lists 9 products, two of them named "Yirgacheffe" (the Ethiopian demo product with 1500 g,
+  and a legacy product with 20000 g from the migrations). Cards, inventory rows and their accessible names ("Manage Yirgacheffe") cannot be
   told apart by name.
 - **Cause:** the migrations seed 3 products through `HasData` (used by the integration tests) and the 6a demo seed adds
   6 more; product names are not unique.

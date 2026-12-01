@@ -37,6 +37,33 @@ Content-Type: {{json}}
 # @name products
 GET {{baseUrl}}/products
 
+### Currencies a price may use, and the default one (anonymous)
+# expected: 200 { "default": "MXN", "allowed": ["MXN", "USD"] }
+GET {{baseUrl}}/pricing/currencies
+
+### Price history of the demo Chiapas 500 g whole bean: each item has status Current | Scheduled | Superseded
+# expected: 200
+GET {{baseUrl}}/skus/{{chiapasSku}}/prices
+Authorization: Bearer {{adminToken}}
+
+### A currency outside Pricing__AllowedCurrencies is refused (there is no conversion)
+# expected: 422
+POST {{baseUrl}}/prices
+Authorization: Bearer {{adminToken}}
+Content-Type: {{json}}
+
+{ "skuId": {{chiapasSku}}, "amount": 1.00, "currency": "EUR", "effectiveFrom": "2030-01-01" }
+
+### Inventory with a status per product (Healthy | Low | Critical | OutOfStock)
+# expected: 200
+GET {{baseUrl}}/admin/inventory
+Authorization: Bearer {{adminToken}}
+
+### Inventory KPIs: total grams, count per status and the thresholds
+# expected: 200 (demo seed: healthy 7 incl. the 3 migration-seed products, low 1, critical 1, outOfStock 0)
+GET {{baseUrl}}/admin/inventory/summary
+Authorization: Bearer {{adminToken}}
+
 ### --- Role boundaries ---
 
 ### A customer cannot create prices

@@ -203,7 +203,8 @@ The web app (nginx, proxying `/api`) listens on http://localhost:8080, the API o
 | `Storage__Bucket`, `Storage__AccessKey`, `Storage__SecretKey`, `Storage__Region` | Bucket and credentials | `coffeeshop-invoices`, `us-east-1` |
 | `Storage__CreateBucketIfMissing` | Create the private bucket at startup | `true` in Development |
 | `Outbox__Enabled`, `Outbox__PollIntervalMs`, `Outbox__BatchSize`, `Outbox__MaxAttempts` | Dispatcher loop (disable to host it separately) | `true`, `1000`, `20`, `5` |
-| `Pricing__Currency` | Store currency every new price must use | `MXN` |
+| `Pricing__DefaultCurrency`, `Pricing__AllowedCurrencies` | Default currency and the comma-separated currencies a new price may use (no conversion; the default must be in the list) | `MXN`, `MXN,USD` |
+| `Inventory__LowStockG`, `Inventory__CriticalStockG` | Stock status thresholds in grams (critical < low) | `2000`, `500` |
 | `Dev__ClockOffsetDays` | Shifts the app clock by whole days (Development only; startup fails elsewhere). Tokens and presigned URLs keep the real time | — |
 
 ## Tests

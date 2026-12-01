@@ -420,6 +420,12 @@ namespace CoffeeShop.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<string>("OriginCountryCode")
+                        .HasMaxLength(2)
+                        .IsUnicode(false)
+                        .HasColumnType("char(2)")
+                        .IsFixedLength();
+
                     b.Property<string>("Roast")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -427,7 +433,10 @@ namespace CoffeeShop.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Products");
+                    b.ToTable("Products", t =>
+                        {
+                            t.HasCheckConstraint("CK_Products_OriginCountryCode", "[OriginCountryCode] IS NULL OR [OriginCountryCode] COLLATE Latin1_General_BIN LIKE '[A-Z][A-Z]'");
+                        });
 
                     b.HasData(
                         new
@@ -435,6 +444,7 @@ namespace CoffeeShop.Infrastructure.Persistence.Migrations
                             Id = 1,
                             Name = "Yirgacheffe",
                             Origin = "Ethiopia",
+                            OriginCountryCode = "ET",
                             Roast = "Light"
                         },
                         new
@@ -442,6 +452,7 @@ namespace CoffeeShop.Infrastructure.Persistence.Migrations
                             Id = 2,
                             Name = "Huila",
                             Origin = "Colombia",
+                            OriginCountryCode = "CO",
                             Roast = "Medium"
                         },
                         new
@@ -449,6 +460,7 @@ namespace CoffeeShop.Infrastructure.Persistence.Migrations
                             Id = 3,
                             Name = "Mandheling",
                             Origin = "Indonesia",
+                            OriginCountryCode = "ID",
                             Roast = "Dark"
                         });
                 });

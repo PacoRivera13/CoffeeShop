@@ -59,6 +59,45 @@ public class AdminInventoryTests(MsSqlFixture fixture)
         Assert.Equal(Today.AddDays(-30), item.LastMovementAt);
         var empty = Assert.Single(inventory!, i => i.ProductId == unstocked);
         Assert.Equal((0, (DateTimeOffset?)null), (empty.StockG, empty.LastMovementAt));
+        Assert.Equal(("Healthy", "OutOfStock"), (item.Status, empty.Status));
+    }
+
+    [Theory]
+    [InlineData(1_999, "Low")]
+    [InlineData(500, "Critical")]
+    public async Task Inventory_items_carry_their_stock_status(int stockG, string status)
+    {
+        var product = await fixture.NewProductAsync(stockG: stockG);
+        var admin = await fixture.AdminClientAsync();
+
+        var inventory = await admin.GetFromJsonAsync<InventoryResponse[]>("/admin/inventory");
+
+        Assert.Equal(status, Assert.Single(inventory!, i => i.ProductId == product.ProductId).Status);
+    }
+
+    [Fact]
+    public async Task Summary_requires_the_admin_role()
+    {
+        var customer = await fixture.NewCustomerClientAsync();
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await fixture.Factory.CreateClient().GetAsync("/admin/inventory/summary")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await customer.GetAsync("/admin/inventory/summary")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Summary_matches_the_inventory_list_and_reports_the_thresholds()
+    {
+        await fixture.NewProductAsync(stockG: 3_000);
+        var admin = await fixture.AdminClientAsync();
+
+        var summary = (await admin.GetFromJsonAsync<InventorySummaryResponse>("/admin/inventory/summary"))!;
+        var inventory = (await admin.GetFromJsonAsync<InventoryResponse[]>("/admin/inventory"))!;
+
+        int Count(string status) => inventory.Count(i => i.Status == status);
+        Assert.Equal(
+            (inventory.Sum(i => (long)i.StockG), Count("Healthy"), Count("Low"), Count("Critical"), Count("OutOfStock")),
+            (summary.TotalStockG, summary.HealthyCount, summary.LowCount, summary.CriticalCount, summary.OutOfStockCount));
+        Assert.Equal(new StockThresholdsResponse(2_000, 500), summary.Thresholds);
     }
 
     [Fact]

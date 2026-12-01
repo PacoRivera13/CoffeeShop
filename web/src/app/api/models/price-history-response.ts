@@ -7,4 +7,5 @@ export interface PriceHistoryResponse {
   effectiveFrom: string;
   id: (number | string);
   isCurrent: boolean;
+  status: string;
 }

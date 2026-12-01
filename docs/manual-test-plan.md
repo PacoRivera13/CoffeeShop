@@ -10,7 +10,7 @@ plus a note) as you go; failures belong in [known-issues.md](known-issues.md) or
 - Web http://localhost:4200, API http://localhost:5121 (Swagger at `/swagger`), MinIO console http://localhost:9001.
 - Rows run in order: later rows reuse state from earlier ones (C5 → C9 → C10, A2 → A4, A5 → A6).
 - The catalogue lists **9 products**: the 6 demo products plus 3 that the migrations seed (Yirgacheffe, Huila,
-  Mandheling, without stock). Price and stock checks below use the **demo** products; the demo Yirgacheffe is the one
+  Mandheling, 20000 g each from the AddOrdering migration). Price and stock checks below use the **demo** products; the demo Yirgacheffe is the one
   from Ethiopia listed after Huehuetenango.
 - Demo prices (MXN): Yirgacheffe 259 (500 g) / 489 (1 kg) until today + 7 days, then 284.90 / 537.90. Stock: Yirgacheffe
   1500 g, Cerrado 400 g.

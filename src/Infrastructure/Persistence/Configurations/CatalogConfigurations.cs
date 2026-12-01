@@ -11,6 +11,10 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(p => p.Name).HasMaxLength(200).IsRequired();
         builder.Property(p => p.Origin).HasMaxLength(200).IsRequired();
         builder.Property(p => p.Roast).HasMaxLength(50).IsRequired();
+        builder.Property(p => p.OriginCountryCode).HasMaxLength(2).IsFixedLength().IsUnicode(false);
+        builder.ToTable(t => t.HasCheckConstraint(
+            "CK_Products_OriginCountryCode",
+            "[OriginCountryCode] IS NULL OR [OriginCountryCode] COLLATE Latin1_General_BIN LIKE '[A-Z][A-Z]'"));
         builder.HasMany(p => p.Skus).WithOne().HasForeignKey(s => s.ProductId).OnDelete(DeleteBehavior.Restrict);
         builder.HasData(SeedData.Products);
     }
