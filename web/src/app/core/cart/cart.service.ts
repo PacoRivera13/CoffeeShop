@@ -45,10 +45,20 @@ export class CartService {
   }
 
   /**
-   * Adds qty units of an item and returns a function that takes exactly those units back out, or null when the
-   * line is already at MAX_QTY and nothing was added.
+   * The cart's currency when the item is priced in another one, else null. Prices are never converted and an order
+   * cannot mix currencies (the API answers 422), so such an item must not be added.
+   */
+  currencyConflict(item: CartItem): string | null {
+    const current = this.currency();
+    return current !== null && current !== item.currency ? current : null;
+  }
+
+  /**
+   * Adds qty units of an item and returns a function that takes exactly those units back out, or null when nothing
+   * was added: the line is already at MAX_QTY, or the item's currency differs from the cart's (see currencyConflict).
    */
   add(item: CartItem, qty = 1): (() => void) | null {
+    if (this.currencyConflict(item) !== null) return null;
     const existing = this.state().find((line) => line.skuId === item.skuId);
     const before = existing?.qty ?? 0;
     const after = clampQty(before + qty);

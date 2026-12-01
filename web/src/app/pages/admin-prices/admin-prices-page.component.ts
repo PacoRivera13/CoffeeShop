@@ -12,6 +12,7 @@ import { createPrice } from '../../api/fn/prices/create-price';
 import { getPriceHistory } from '../../api/fn/prices/get-price-history';
 import { CatalogService, describeSku, grindLabel } from '../../core/catalog/catalog.service';
 import { ApiRx } from '../../core/http/api-rx.service';
+import { toDisplayProblem } from '../../core/http/problem';
 import { breakpointQueries } from '../../core/layout/breakpoints';
 import { NewPrice, PriceDateConflict, PriceFormComponent } from '../../features/admin/price-form/price-form.component';
 import { PriceHistoryCardsComponent } from '../../features/admin/price-history-cards/price-history-cards.component';
@@ -19,6 +20,9 @@ import { PriceHistoryTableComponent } from '../../features/admin/price-history-t
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
 import { ErrorBannerComponent } from '../../shared/error-banner/error-banner.component';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
+
+/** Title of the API's 422 for a date before today; the other 422 (unsupported currency) goes to the banner. */
+const PAST_DATE_TITLE = 'Effective date in the past';
 
 @Component({
   selector: 'app-admin-prices-page',
@@ -169,8 +173,9 @@ export class AdminPricesPageComponent {
         error: (error: unknown) => {
           this.saving.set(false);
           const status = error instanceof HttpErrorResponse ? error.status : null;
+          // 422 also covers an unsupported currency, which belongs in the banner, not on the date field.
           if (status === 409) this.conflict.set('duplicate');
-          else if (status === 422) this.conflict.set('past');
+          else if (status === 422 && toDisplayProblem(error)?.title === PAST_DATE_TITLE) this.conflict.set('past');
           else this.error.set(error);
         },
       });

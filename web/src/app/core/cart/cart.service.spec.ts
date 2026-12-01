@@ -46,6 +46,17 @@ describe('CartService', () => {
     expect(cart.currency()).toBe('MXN');
   });
 
+  it('refuses an item priced in another currency', () => {
+    const cart = create();
+    cart.add(ITEM);
+    const usd: CartItem = { ...OTHER, currency: 'USD' };
+
+    expect(cart.currencyConflict(usd)).toBe('MXN');
+    expect(cart.add(usd)).toBeNull();
+    expect(cart.lines().map((l) => l.skuId)).toEqual([11]);
+    expect(cart.currencyConflict(OTHER)).toBeNull();
+  });
+
   it('keeps quantities between 1 and 50', () => {
     const cart = create();
     cart.add(ITEM, MAX_QTY + 10);

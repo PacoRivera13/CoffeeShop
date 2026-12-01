@@ -117,7 +117,7 @@ erDiagram
 
 ## Key rules
 
-- The current price of a SKU is the row with the greatest `effective_from <= asOf`; prices are insert-only, in the store currency (MXN).
+- The current price of a SKU is the row with the greatest `effective_from <= asOf`; prices are insert-only, in one of `Pricing__AllowedCurrencies` (default MXN, USD; no conversion, so a mixed-currency cart cannot be ordered).
 - An order line freezes its unit price; stock is reserved in grams (`size_g × qty`) in the same transaction, never oversold.
 - The same `Idempotency-Key` from the same customer returns the original order without side effects.
 - Outbox delivery is at-least-once; handlers are idempotent through `ProcessedMessage` and deterministic keys.

@@ -133,6 +133,12 @@ export const duplicatePrice: ProblemDetails = {
   detail: 'SKU 11 already has a price effective at that instant.',
 };
 
+export const unsupportedCurrencyPrice: ProblemDetails = {
+  status: 422,
+  title: 'Unsupported currency',
+  detail: 'currency must be one of MXN, USD; there is no currency conversion.',
+};
+
 export const pastDatePrice: ProblemDetails = {
   status: 422,
   title: 'Effective date in the past',

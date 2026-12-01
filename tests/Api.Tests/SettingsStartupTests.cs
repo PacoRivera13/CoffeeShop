@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CoffeeShop.Api.Tests;
 
@@ -35,5 +36,17 @@ public class SettingsStartupTests
             .UseSetting("Inventory:CriticalStockG", "0"));
 
         factory.CreateClient();
+    }
+
+    [Fact]
+    public void Allowed_currencies_can_be_a_configuration_list()
+    {
+        using var factory = new TestApiFactory().WithWebHostBuilder(host => host
+            .UseSetting("Pricing:AllowedCurrencies:0", "MXN")
+            .UseSetting("Pricing:AllowedCurrencies:1", "EUR"));
+
+        var pricing = factory.Services.GetRequiredService<CoffeeShop.Application.PricingSettings>();
+
+        Assert.Equal(["MXN", "EUR"], pricing.AllowedCurrencies);
     }
 }

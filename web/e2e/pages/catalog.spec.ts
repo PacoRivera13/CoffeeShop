@@ -107,6 +107,21 @@ test.describe('Catalog page', () => {
       await expect(page.getByTestId('cart-summary-bar')).toHaveCount(0);
     });
 
+    test('an item in another currency than the cart is not added', async ({ page }) => {
+      await seedCart(page, [{ ...cartLine(21, 1), currency: 'USD' }]);
+      await mockCatalog(page);
+      await page.goto('/');
+      const ethiopia = page.getByRole('article', { name: 'Ethiopia Yirgacheffe' });
+      await expect(ethiopia.getByTestId('price')).toContainText('300.00');
+
+      await ethiopia.getByRole('button', { name: 'Add to cart' }).click();
+
+      await expect(
+        page.getByText('Ethiopia Yirgacheffe is priced in MXN but your cart is in USD. Check out or empty the cart first.'),
+      ).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0);
+    });
+
     test('a SKU already at 50 units is not added again', async ({ page }) => {
       await seedCart(page, [cartLine(11, 50)]);
       await mockCatalog(page);

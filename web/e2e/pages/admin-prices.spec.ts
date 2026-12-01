@@ -1,6 +1,12 @@
 import { expect, test, type Page, type Request } from '@playwright/test';
 import type { PriceHistoryResponse } from '../../src/app/api/models/price-history-response';
-import { duplicatePrice, pastDatePrice, priceCreated, priceHistory } from '../../testing/fixtures';
+import {
+  duplicatePrice,
+  pastDatePrice,
+  priceCreated,
+  priceHistory,
+  unsupportedCurrencyPrice,
+} from '../../testing/fixtures';
 import {
   expectAccessibleInBothSchemes,
   expectNoHorizontalOverflow,
@@ -171,6 +177,18 @@ test.describe('Admin prices page', () => {
       await fillPrice(page, '350', todayUtc());
 
       await expect(page.getByText('Choose today or a later date.')).toBeVisible();
+    });
+
+    test('an unsupported currency (422) is shown in the banner, not on the date field', async ({ page }) => {
+      await mockHistory(page, [priceHistory]);
+      await mockCreate(page, 422, unsupportedCurrencyPrice);
+      await page.goto('/admin/prices');
+
+      await page.getByLabel('Currency').fill('EUR');
+      await fillPrice(page, '350', '2099-01-01');
+
+      await expect(page.getByRole('alert')).toContainText('currency must be one of MXN, USD');
+      await expect(page.getByText('Choose today or a later date.')).toBeHidden();
     });
 
     test('other rejections are shown in the banner', async ({ page }) => {

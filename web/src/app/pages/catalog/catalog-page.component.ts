@@ -79,6 +79,15 @@ export class CatalogPageComponent {
   protected readonly products = rxResource({ stream: () => this.catalog.products() });
 
   protected addToCart(item: CartItem): void {
+    const cartCurrency = this.cart.currencyConflict(item);
+    if (cartCurrency !== null) {
+      this.snackBar.open(
+        `${item.name} is priced in ${item.currency} but your cart is in ${cartCurrency}. Check out or empty the cart first.`,
+        undefined,
+        { duration: 5000 },
+      );
+      return;
+    }
     const undo = this.cart.add(item);
     if (undo === null) {
       this.snackBar.open(`${item.name} is already at the maximum of ${MAX_QTY} in your cart`, undefined, {

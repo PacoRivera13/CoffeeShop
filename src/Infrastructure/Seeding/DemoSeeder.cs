@@ -24,6 +24,7 @@ public static class DemoSeeder
     public const string FlagKey = "Seed:Demo";
     public const string MarkerProduct = "Chiapas Altura";
     private const string CancelledKey = "demo-cancelled";
+    private const string DemoCurrency = "MXN";
 
     private sealed record DemoProduct(
         string Name, string Origin, string CountryCode, string Roast, decimal Price500, decimal Price1000, int StockG);
@@ -78,7 +79,10 @@ public static class DemoSeeder
 
         var now = sp.GetRequiredService<TimeProvider>().GetUtcNow();
         var today = new DateTimeOffset(now.UtcDateTime.Date, TimeSpan.Zero);
-        var currency = sp.GetRequiredService<PricingSettings>().DefaultCurrency;
+        // Demo amounts are pesos whatever the default currency is.
+        if (!sp.GetRequiredService<PricingSettings>().IsAllowed(DemoCurrency))
+            throw new InvalidOperationException($"Seed__Demo=true needs {DemoCurrency} in Pricing__AllowedCurrencies (demo prices are in pesos).");
+        const string currency = DemoCurrency;
 
         var (productIds, skus) = await db.Products.AnyAsync(p => p.Name == MarkerProduct, ct)
             ? await LoadCatalogueAsync(db, ct)

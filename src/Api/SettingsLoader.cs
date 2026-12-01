@@ -18,10 +18,14 @@ public static class SettingsLoader
             throw new InvalidOperationException("Pricing__Currency was replaced by Pricing__DefaultCurrency and Pricing__AllowedCurrencies.");
 
         var defaultCurrency = (configuration[DefaultCurrencyKey] ?? "MXN").Trim();
-        var allowed = (configuration[AllowedCurrenciesKey] ?? "MXN,USD")
-            .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
-            .Distinct(StringComparer.Ordinal)
-            .ToList();
+        // A comma-separated value (environment variables) or a list (appsettings array).
+        var section = configuration.GetSection(AllowedCurrenciesKey);
+        // A list also gives its parent an empty value, so the children win over an empty scalar.
+        var children = section.GetChildren().ToList();
+        var entries = children.Count > 0 ? children.Select(c => c.Value ?? "").ToArray()
+            : section.Value is { } text ? text.Split(',')
+            : ["MXN", "USD"];
+        var allowed = entries.Select(e => e.Trim()).Where(e => e.Length > 0).Distinct(StringComparer.Ordinal).ToList();
 
         if (!IsoCurrencies.IsValid(defaultCurrency))
             throw new InvalidOperationException(
