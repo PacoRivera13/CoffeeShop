@@ -115,4 +115,6 @@
 - UX-2: on compact screens Sign out moves into the drawer (icon + text); only the cart and the theme toggle are icon-only (aria-label + MatTooltip).
 - UX-2: the initial bundle warning budget goes from 550 kB to 600 kB: MatTooltip in the shell pulls the CDK overlay into main.
 - UX-2: favicon.svg holds raw hex colors (theme tokens do not reach a favicon) and switches them with prefers-color-scheme; favicon.ico stays as the fallback.
-- UX-2: MatTooltip renders no tooltip role, so tests assert the trigger class instead of locating the tooltip.
+- UX-2: MatTooltip renders no tooltip role, so Vitest specs open tooltips through MatTooltipHarness and Playwright only checks the trigger.
+- UX-2: "no string concatenation" means one complete sentence template per message; values (names, page titles, numbers via formatNumber) may be interpolated into it.
+- UX-2: the brand crease on the bean uses --mat-sys-on-primary (contrast >= 3:1, tested in both themes); only the steam outside the bean is caramel.

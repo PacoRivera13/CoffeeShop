@@ -14,16 +14,17 @@ export const UNKNOWN_ORIGIN = 'Unknown origin';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatIconModule],
   host: {
-    role: 'img',
-    '[attr.aria-label]': 'name()',
+    '[attr.role]': "decorative() ? null : 'img'",
+    '[attr.aria-label]': 'decorative() ? null : name()',
+    '[attr.aria-hidden]': "decorative() ? 'true' : null",
     '[attr.data-code]': 'knownCode()',
     'data-testid': 'country-flag',
   },
   template: `
     @if (knownCode(); as known) {
-      <img [src]="'flags/' + known + '.svg'" alt="" width="24" height="16" decoding="async" />
+      <img [src]="'flags/' + known + '.svg'" alt="" width="24" height="16" decoding="async" data-testid="flag-image" />
     } @else {
-      <mat-icon aria-hidden="true">public</mat-icon>
+      <mat-icon aria-hidden="true" data-testid="flag-globe">public</mat-icon>
     }
   `,
   styles: `
@@ -48,26 +49,36 @@ export const UNKNOWN_ORIGIN = 'Unknown origin';
 export class CountryFlagComponent {
   /** ISO 3166-1 alpha-2 code; null or unknown shows a globe. */
   readonly code = input<string | null | undefined>(null);
+  /** True when the country name is visible next to the flag, so the flag is hidden from assistive technology. */
+  readonly decorative = input(false);
 
   private readonly locale = inject(LOCALE_ID);
-  private readonly regions = new Intl.DisplayNames([this.locale], { type: 'region', fallback: 'none' });
 
+  /** The code when a flag and a country name exist for it, else null. */
   protected readonly knownCode = computed(() => {
-    const code = this.code()?.toUpperCase() ?? null;
-    return code !== null && /^[A-Z]{2}$/.test(code) && hasFlag(code) && this.regionName(code) !== null ? code : null;
+    const code = normalizedCode(this.code());
+    return code !== null && countryName(code, this.locale) !== null ? code : null;
   });
 
   /** The country name in the app locale, or UNKNOWN_ORIGIN. */
-  readonly name = computed(() => {
-    const code = this.knownCode();
-    return code === null ? UNKNOWN_ORIGIN : this.regionName(code)!;
-  });
+  readonly name = computed(() => countryName(this.code(), this.locale) ?? UNKNOWN_ORIGIN);
+}
 
-  private regionName(code: string): string | null {
-    try {
-      return this.regions.of(code) ?? null;
-    } catch {
-      return null;
-    }
+function normalizedCode(code: string | null | undefined): string | null {
+  const upper = code?.toUpperCase() ?? null;
+  return upper !== null && /^[A-Z]{2}$/.test(upper) && hasFlag(upper) ? upper : null;
+}
+
+/**
+ * The name of a country that has a flag, in the given locale (Intl.DisplayNames), or null for a missing or
+ * unknown code. Shared with views that print the name next to a decorative flag.
+ */
+export function countryName(code: string | null | undefined, locale: string): string | null {
+  const known = normalizedCode(code);
+  if (known === null) return null;
+  try {
+    return new Intl.DisplayNames([locale], { type: 'region', fallback: 'none' }).of(known) ?? null;
+  } catch {
+    return null;
   }
 }

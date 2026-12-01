@@ -1,4 +1,6 @@
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { TestBed } from '@angular/core/testing';
+import { MatTooltipHarness } from '@angular/material/tooltip/testing';
 import { page } from 'vitest/browser';
 import { THEME_STORAGE_KEY } from '../../core/theme/theme.service';
 import { ThemeToggleComponent } from './theme-toggle.component';
@@ -57,5 +59,16 @@ describe('ThemeToggleComponent', () => {
     await fixture.whenStable();
 
     await expect.element(page.getByTestId('theme-toggle')).not.toHaveAccessibleName(before!);
+  });
+
+  it('shows a tooltip that matches its accessible name', async () => {
+    const fixture = await render();
+    const tooltip = await TestbedHarnessEnvironment.loader(fixture).getHarness(MatTooltipHarness);
+    const name = await page.getByTestId('theme-toggle').element().getAttribute('aria-label');
+
+    await tooltip.show();
+
+    expect(await tooltip.isOpen()).toBe(true);
+    expect(await tooltip.getTooltipText()).toBe(name);
   });
 });

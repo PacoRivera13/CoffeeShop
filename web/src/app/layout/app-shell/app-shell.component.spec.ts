@@ -1,5 +1,7 @@
 import { signal } from '@angular/core';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { TestBed } from '@angular/core/testing';
+import { MatTooltipHarness } from '@angular/material/tooltip/testing';
 import { provideRouter, Router } from '@angular/router';
 import { page } from 'vitest/browser';
 import { AuthService } from '../../core/auth/auth.service';
@@ -117,6 +119,12 @@ describe('AppShellComponent', () => {
     await expect.element(page.getByTestId('cart-button')).toHaveAccessibleName('Cart, 3 items');
   });
 
+  it('formats large cart counts with the locale number format', async () => {
+    await render('customer', 1280, 1200);
+
+    await expect.element(page.getByTestId('cart-button')).toHaveAccessibleName('Cart, 1,200 items');
+  });
+
   it('offers the theme toggle on both layouts and sign out in the toolbar or the drawer', async () => {
     await render('customer', 1280);
     await expect.element(page.getByTestId('theme-toggle')).toBeVisible();
@@ -147,12 +155,13 @@ describe('AppShellComponent', () => {
       const audience = navAudience(session !== 'anonymous', false);
       const expected = navItemsFor(audience, 'main').filter((item) => item.route !== null);
 
-      const links = page.getByTestId('nav-link').elements();
-      expect(links.map((link) => link.getAttribute('data-nav-id'))).toEqual(expected.map((item) => item.id));
+      const links = page.getByTestId('nav-link');
+      expect(links.elements()).toHaveLength(expected.length);
       for (const [index, item] of expected.entries()) {
-        expect(links[index].querySelector('mat-icon')?.textContent?.trim()).toBe(item.icon);
-        expect(links[index].querySelector('mat-icon')?.getAttribute('aria-hidden')).toBe('true');
-        expect(links[index].textContent).toContain(item.label);
+        const link = links.nth(index);
+        await expect.element(link).toHaveAccessibleName(item.label);
+        await expect.element(link.getByTestId('nav-icon')).toHaveTextContent(item.icon);
+        await expect.element(link.getByTestId('nav-icon')).toHaveAttribute('aria-hidden', 'true');
       }
     }
   });
@@ -162,8 +171,7 @@ describe('AppShellComponent', () => {
 
     const orders = page.getByRole('link', { name: 'Orders' });
     await expect.element(orders).toHaveAttribute('aria-current', 'page');
-    const icon = orders.element().querySelector('mat-icon')!;
-    expect(getComputedStyle(icon).fontVariationSettings).toContain('FILL');
+    expect(getComputedStyle(orders.getByTestId('nav-icon').element()).fontVariationSettings).toContain('FILL');
   });
 
   it('shows the cart with text on expanded screens and as a named icon with a tooltip on compact ones', async () => {
@@ -171,10 +179,14 @@ describe('AppShellComponent', () => {
     await expect.element(page.getByTestId('cart-button')).toMatchTextContent(/shopping_cart\s*Cart/);
 
     TestBed.resetTestingModule();
-    await render('customer', 360, 2);
+    const { fixture } = await render('customer', 360, 2);
     const cart = page.getByTestId('cart-button');
     await expect.element(cart).toHaveAccessibleName('Cart, 2 items');
-    expect(cart.element().classList).toContain('mat-mdc-tooltip-trigger');
+    const cartTooltip = await TestbedHarnessEnvironment.loader(fixture).getHarness(
+      MatTooltipHarness.with({ selector: '[data-testid="cart-button"]' }),
+    );
+    await cartTooltip.show();
+    expect(await cartTooltip.getTooltipText()).toBe('Cart');
   });
 
   it('shows the demo footer', async () => {

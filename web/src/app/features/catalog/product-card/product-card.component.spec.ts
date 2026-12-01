@@ -50,11 +50,13 @@ describe('ProductCardComponent', () => {
       .toHaveAttribute('href', '/login?returnUrl=%2F%3FasOf%3D2027-01-01T00:00:00Z');
   });
 
-  it('shows the origin flag, country name and the quality badge', async () => {
+  it('shows the origin flag, the country name once and the quality badge', async () => {
     await render();
     priceRequest(11).flush(price(11, 300));
 
-    await expect.element(page.getByRole('img', { name: 'Ethiopia' })).toHaveAttribute('data-code', 'ET');
+    // The visible name carries the country, so the flag beside it is decorative and the name is announced once.
+    await expect.element(page.getByTestId('country-flag')).toHaveAttribute('data-code', 'ET');
+    await expect.element(page.getByTestId('country-flag')).toHaveAttribute('aria-hidden', 'true');
     await expect.element(page.getByTestId('product-country')).toHaveTextContent('Ethiopia');
     await expect.element(page.getByTestId('quality-badge')).toMatchTextContent(/Roastery Quality Promise$/);
   });

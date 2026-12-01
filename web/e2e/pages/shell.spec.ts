@@ -16,7 +16,9 @@ function navControl(page: Page, item: NavItem, mobile: boolean): Locator {
   if (item.id === 'cart') return page.getByTestId('cart-button');
   if (item.id === 'admin') return mobile ? page.getByTestId('drawer-admin-heading') : page.getByTestId('admin-menu-button');
   const scope = mobile ? page.getByRole('navigation', { name: 'Main menu' }) : page.getByRole('banner');
-  return scope.locator(`[data-nav-id="${item.id}"]`);
+  return item.route === null
+    ? scope.getByRole('button', { name: item.accessibleName, exact: true })
+    : scope.getByRole('link', { name: item.accessibleName, exact: true });
 }
 
 /** Icon-only on purpose: the theme toggle everywhere and the cart on compact screens (named, with a tooltip). */
@@ -30,7 +32,7 @@ async function expectEveryNavItem(page: Page, role: 'guest' | 'customer' | 'admi
   for (const item of items) {
     const control = navControl(page, item, mobile);
     await expect(control, item.id).toBeVisible();
-    const icon = control.locator('mat-icon').first();
+    const icon = control.getByTestId('nav-icon');
     await expect(icon, item.id).toHaveAttribute('aria-hidden', 'true');
     if (item.id === 'theme') {
       await expect(icon).toHaveText(/^(dark_mode|light_mode)$/);
@@ -49,7 +51,7 @@ async function expectEveryNavItem(page: Page, role: 'guest' | 'customer' | 'admi
   if (!mobile && role === 'admin') {
     await page.getByTestId('admin-menu-button').click();
     for (const item of navItemsFor('admin', 'admin')) {
-      await expect(page.getByRole('menuitem', { name: item.label }).locator('mat-icon')).toHaveText(item.icon);
+      await expect(page.getByRole('menuitem', { name: item.label }).getByTestId('nav-icon')).toHaveText(item.icon);
     }
     await page.keyboard.press('Escape');
   }
@@ -107,10 +109,10 @@ test.describe('App shell', () => {
     const mobile = testInfo.project.name === 'mobile';
     if (mobile) await page.getByRole('button', { name: 'Open navigation' }).click();
     const scope = mobile ? page.getByRole('navigation', { name: 'Main menu' }) : page.getByRole('banner');
-    const shop = scope.locator('[data-nav-id="shop"]');
+    const shop = scope.getByRole('link', { name: 'Shop', exact: true });
 
     await expect(shop).toHaveAttribute('aria-current', 'page');
-    await expect(shop.locator('mat-icon')).toHaveCSS('font-variation-settings', /FILL/);
+    await expect(shop.getByTestId('nav-icon')).toHaveCSS('font-variation-settings', /FILL/);
     await expect(shop).not.toHaveCSS('box-shadow', 'none');
   });
 

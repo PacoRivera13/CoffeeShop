@@ -18,7 +18,7 @@ import { NavItem, navItem } from '../nav-items';
       [class.active]="active()"
       [matMenuTriggerFor]="menu"
     >
-      <mat-icon aria-hidden="true">{{ admin.icon }}</mat-icon>
+      <mat-icon aria-hidden="true" data-testid="nav-icon">{{ admin.icon }}</mat-icon>
       {{ admin.label }}
       <mat-icon iconPositionEnd aria-hidden="true">expand_more</mat-icon>
     </button>
@@ -31,7 +31,7 @@ import { NavItem, navItem } from '../nav-items';
           routerLinkActive="active"
           ariaCurrentWhenActive="page"
         >
-          <mat-icon aria-hidden="true">{{ item.icon }}</mat-icon>
+          <mat-icon aria-hidden="true" data-testid="nav-icon">{{ item.icon }}</mat-icon>
           <span>{{ item.label }}</span>
         </a>
       }

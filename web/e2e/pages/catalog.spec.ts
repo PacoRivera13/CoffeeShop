@@ -136,10 +136,13 @@ test.describe('Catalog page', () => {
       };
       for (const [name, [code, country]] of Object.entries(expected)) {
         const card = page.getByRole('article', { name, exact: true });
-        const flag = card.getByRole('img', { name: country, exact: true });
+        // The visible country name carries the label, so the flag beside it is decorative.
+        const flag = card.getByTestId('country-flag');
         await expect(flag).toHaveAttribute('data-code', code);
-        await expect(flag.locator('img')).toHaveAttribute('src', `flags/${code}.svg`);
-        await expect.poll(() => flag.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+        await expect(flag).toHaveAttribute('aria-hidden', 'true');
+        const image = card.getByTestId('flag-image');
+        await expect(image).toHaveAttribute('src', `flags/${code}.svg`);
+        await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
         await expect(card.getByTestId('product-country')).toHaveText(country);
         await expect(card.getByTestId('quality-badge')).toContainText('Roastery Quality Promise');
       }

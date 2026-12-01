@@ -19,15 +19,15 @@ export type BrandMarkVariant = 'mark' | 'lockup';
     'data-testid': 'brand-mark',
   },
   template: `
-    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-      <ellipse class="bean" cx="13" cy="20" rx="8" ry="10.5" transform="rotate(30 13 20)" />
-      <path
-        class="crease"
-        d="M9 26.5 C11.5 24 10.5 21.5 13 20 S16.5 14.5 17.6 12 C19 9 22 9 22.5 6 S20.5 2.5 23 1.5"
-      />
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false" data-testid="brand-svg">
+      <ellipse class="bean" cx="13" cy="20" rx="8" ry="10.5" transform="rotate(30 13 20)" data-testid="brand-bean" />
+      <!-- The crease sits on the bean, so it takes the color that contrasts with the bean; the steam that leaves it
+           is caramel against the page. -->
+      <path class="crease" d="M9 26.5 C11.5 24 10.5 21.5 13 20 S16.5 14.5 17.6 12" data-testid="brand-crease" />
+      <path class="steam" d="M17.6 12 C19 9 22 9 22.5 6 S20.5 2.5 23 1.5" data-testid="brand-steam" />
     </svg>
     @if (variant() === 'lockup') {
-      <span class="wordmark" aria-hidden="true">Roastery</span>
+      <span class="wordmark" aria-hidden="true" data-testid="brand-wordmark">Roastery</span>
     }
   `,
   styles: `
@@ -45,12 +45,18 @@ export type BrandMarkVariant = 'mark' | 'lockup';
     .bean {
       fill: var(--mat-sys-primary);
     }
-    .crease {
+    .crease,
+    .steam {
       fill: none;
-      stroke: var(--mat-sys-tertiary);
       stroke-width: 2;
       stroke-linecap: round;
       stroke-linejoin: round;
+    }
+    .crease {
+      stroke: var(--mat-sys-on-primary);
+    }
+    .steam {
+      stroke: var(--mat-sys-tertiary);
     }
     .wordmark {
       font-family: var(--mat-sys-headline-medium-font);

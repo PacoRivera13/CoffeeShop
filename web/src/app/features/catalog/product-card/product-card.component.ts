@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, LOCALE_ID, output } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -13,7 +13,7 @@ import { ProductResponse } from '../../../api/models/product-response';
 import { SkuResponse } from '../../../api/models/sku-response';
 import { CartItem } from '../../../core/cart/cart.service';
 import { ApiRx } from '../../../core/http/api-rx.service';
-import { CountryFlagComponent, UNKNOWN_ORIGIN } from '../../../shared/country-flag/country-flag.component';
+import { CountryFlagComponent, countryName } from '../../../shared/country-flag/country-flag.component';
 import { PriceBadgeComponent } from '../../../shared/price-badge/price-badge.component';
 import { ProductImageComponent } from '../../../shared/product-image/product-image.component';
 import { QualityBadgeComponent } from '../../../shared/quality-badge/quality-badge.component';
@@ -50,9 +50,10 @@ let nextId = 0;
       <mat-card-content class="content">
         <h2 class="name" data-testid="product-name" [id]="headingId">{{ product().name }}</h2>
         <p class="origin">
-          <app-country-flag #flag [code]="product().originCountryCode" />
-          @if (product().originCountryCode && flag.name() !== unknownOrigin) {
-            <span class="country" data-testid="product-country">{{ flag.name() }}</span>
+          <!-- Decorative when the visible country name follows, so the name is announced once. -->
+          <app-country-flag [code]="product().originCountryCode" [decorative]="country() !== null" />
+          @if (country(); as name) {
+            <span class="country" data-testid="product-country">{{ name }}</span>
           }
           <span data-testid="product-origin">{{ product().origin }}</span>
         </p>
@@ -163,7 +164,9 @@ let nextId = 0;
   `,
 })
 export class ProductCardComponent {
-  protected readonly unknownOrigin = UNKNOWN_ORIGIN;
+  private readonly locale = inject(LOCALE_ID);
+  /** Origin country name in the app locale; null when the code is missing or unknown (the flag shows a globe). */
+  protected readonly country = computed(() => countryName(this.product().originCountryCode, this.locale));
   private readonly api = inject(ApiRx);
   /** The current URL (with ?asOf=) is where "Sign in to buy" returns to. */
   protected readonly router = inject(Router);

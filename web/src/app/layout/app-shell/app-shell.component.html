@@ -10,20 +10,19 @@
           mat-button
           class="drawer-link"
           data-testid="drawer-link"
-          [attr.data-nav-id]="item.id"
           [routerLink]="item.route"
           routerLinkActive="active"
           [routerLinkActiveOptions]="{ exact: true }"
           ariaCurrentWhenActive="page"
           (click)="drawer.close()"
         >
-          <mat-icon aria-hidden="true">{{ item.icon }}</mat-icon>
+          <mat-icon aria-hidden="true" data-testid="nav-icon">{{ item.icon }}</mat-icon>
           {{ item.label }}
         </a>
       }
       @if (adminRoot(); as admin) {
         <h2 class="drawer-heading" id="drawer-admin-heading" data-testid="drawer-admin-heading">
-          <mat-icon aria-hidden="true">{{ admin.icon }}</mat-icon>
+          <mat-icon aria-hidden="true" data-testid="nav-icon">{{ admin.icon }}</mat-icon>
           <span>{{ admin.label }}</span>
         </h2>
         <div class="drawer-section" role="group" aria-labelledby="drawer-admin-heading">
@@ -32,13 +31,12 @@
               mat-button
               class="drawer-link"
               data-testid="drawer-admin-link"
-              [attr.data-nav-id]="item.id"
               [routerLink]="item.route"
               routerLinkActive="active"
               ariaCurrentWhenActive="page"
               (click)="drawer.close()"
             >
-              <mat-icon aria-hidden="true">{{ item.icon }}</mat-icon>
+              <mat-icon aria-hidden="true" data-testid="nav-icon">{{ item.icon }}</mat-icon>
               {{ item.label }}
             </a>
           }
@@ -50,10 +48,10 @@
           type="button"
           class="drawer-link"
           data-testid="drawer-logout"
-          data-nav-id="logout"
+         
           (click)="drawer.close(); logout()"
         >
-          <mat-icon aria-hidden="true">{{ logoutItem.icon }}</mat-icon>
+          <mat-icon aria-hidden="true" data-testid="nav-icon">{{ logoutItem.icon }}</mat-icon>
           {{ logoutItem.label }}
         </button>
       }
@@ -86,13 +84,12 @@
               <a
                 mat-button
                 data-testid="nav-link"
-                [attr.data-nav-id]="item.id"
                 [routerLink]="item.route"
                 routerLinkActive="active"
                 [routerLinkActiveOptions]="{ exact: true }"
                 ariaCurrentWhenActive="page"
               >
-                <mat-icon aria-hidden="true">{{ item.icon }}</mat-icon>
+                <mat-icon aria-hidden="true" data-testid="nav-icon">{{ item.icon }}</mat-icon>
                 {{ item.label }}
               </a>
             }
@@ -114,7 +111,7 @@
               mat-icon-button
               routerLink="/cart"
               data-testid="cart-button"
-              data-nav-id="cart"
+             
               routerLinkActive="active"
               ariaCurrentWhenActive="page"
               matBadgeSize="small"
@@ -123,14 +120,14 @@
               [attr.aria-label]="cartLabel()"
               [matTooltip]="cart.accessibleName"
             >
-              <mat-icon aria-hidden="true">{{ cart.icon }}</mat-icon>
+              <mat-icon aria-hidden="true" data-testid="nav-icon">{{ cart.icon }}</mat-icon>
             </a>
           } @else {
             <a
               mat-button
               routerLink="/cart"
               data-testid="cart-button"
-              data-nav-id="cart"
+             
               routerLinkActive="active"
               ariaCurrentWhenActive="page"
               matBadgeSize="small"
@@ -138,7 +135,7 @@
               [matBadgeHidden]="cartCount() === 0"
               [attr.aria-label]="cartLabel()"
             >
-              <mat-icon aria-hidden="true">{{ cart.icon }}</mat-icon>
+              <mat-icon aria-hidden="true" data-testid="nav-icon">{{ cart.icon }}</mat-icon>
               {{ cart.label }}
             </a>
           }
@@ -147,8 +144,8 @@
         <app-theme-toggle />
 
         @if (auth.isAuthenticated() && !compact()) {
-          <button mat-button type="button" data-testid="logout-button" data-nav-id="logout" (click)="logout()">
-            <mat-icon aria-hidden="true">{{ logoutItem.icon }}</mat-icon>
+          <button mat-button type="button" data-testid="logout-button" (click)="logout()">
+            <mat-icon aria-hidden="true" data-testid="nav-icon">{{ logoutItem.icon }}</mat-icon>
             {{ logoutItem.label }}
           </button>
         }

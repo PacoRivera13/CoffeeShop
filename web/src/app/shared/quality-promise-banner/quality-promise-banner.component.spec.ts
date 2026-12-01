@@ -7,24 +7,25 @@ describe('QualityPromiseBannerComponent', () => {
     const fixture = TestBed.createComponent(QualityPromiseBannerComponent);
     fixture.componentRef.setInput('variant', variant);
     await fixture.whenStable();
-    return fixture.nativeElement as HTMLElement;
   }
 
   it('shows the hero promise as a named note with a decorative icon', async () => {
-    const host = await render('hero');
+    await render('hero');
 
     await expect.element(page.getByRole('note', { name: 'Roastery Quality Promise' })).toBeVisible();
-    await expect.element(page.getByText('Small-batch roasted. Quality-checked before it ships.')).toBeVisible();
-    expect(host.querySelector('mat-icon')?.textContent?.trim()).toBe('workspace_premium');
-    expect(host.querySelector('mat-icon')?.getAttribute('aria-hidden')).toBe('true');
+    await expect
+      .element(page.getByRole('note', { name: 'Roastery Quality Promise' }))
+      .toMatchTextContent(/Small-batch roasted\. Quality-checked before it ships\.$/);
+    await expect.element(page.getByTestId('quality-promise-icon')).toHaveTextContent('workspace_premium');
+    await expect.element(page.getByTestId('quality-promise-icon')).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('shows the strip promise', async () => {
     await render('strip');
 
     await expect
-      .element(page.getByText("Roasted fresh to order and checked by our roasters, so every cup is one you'll love."))
-      .toBeVisible();
+      .element(page.getByRole('note', { name: 'Roastery Quality Promise' }))
+      .toMatchTextContent(/Roasted fresh to order and checked by our roasters, so every cup is one you'll love\.$/);
     await expect.element(page.getByTestId('quality-promise')).toHaveAttribute('data-variant', 'strip');
   });
 });

@@ -19,7 +19,7 @@ export type QualityPromiseVariant = 'hero' | 'strip';
     '[class.strip]': "variant() === 'strip'",
   },
   template: `
-    <mat-icon aria-hidden="true">workspace_premium</mat-icon>
+    <mat-icon aria-hidden="true" data-testid="quality-promise-icon">workspace_premium</mat-icon>
     @if (variant() === 'hero') {
       <p>Small-batch roasted. Quality-checked before it ships.</p>
     } @else {

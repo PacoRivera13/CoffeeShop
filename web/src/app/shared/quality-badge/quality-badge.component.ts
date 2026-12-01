@@ -8,7 +8,7 @@ import { MatIconModule } from '@angular/material/icon';
   imports: [MatIconModule],
   host: { 'data-testid': 'quality-badge' },
   template: `
-    <mat-icon aria-hidden="true">verified</mat-icon>
+    <mat-icon aria-hidden="true" data-testid="quality-badge-icon">verified</mat-icon>
     <span>Roastery Quality Promise</span>
   `,
   styles: `

@@ -6,10 +6,10 @@ describe('QualityBadgeComponent', () => {
   it('names the promise next to a decorative verified icon', async () => {
     const fixture = TestBed.createComponent(QualityBadgeComponent);
     await fixture.whenStable();
-    const icon = (fixture.nativeElement as HTMLElement).querySelector('mat-icon')!;
+    const icon = page.getByTestId('quality-badge-icon');
 
-    await expect.element(page.getByText('Roastery Quality Promise')).toBeVisible();
-    expect(icon.textContent?.trim()).toBe('verified');
-    expect(icon.getAttribute('aria-hidden')).toBe('true');
+    await expect.element(page.getByTestId('quality-badge')).toMatchTextContent(/Roastery Quality Promise$/);
+    await expect.element(icon).toHaveTextContent('verified');
+    await expect.element(icon).toHaveAttribute('aria-hidden', 'true');
   });
 });

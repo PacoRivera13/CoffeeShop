@@ -19,7 +19,7 @@ import { navItem } from '../../layout/nav-items';
       [matTooltip]="presentation().accessibleName"
       (click)="theme.toggle()"
     >
-      <mat-icon aria-hidden="true">{{ presentation().icon }}</mat-icon>
+      <mat-icon aria-hidden="true" data-testid="nav-icon">{{ presentation().icon }}</mat-icon>
     </button>
   `,
 })

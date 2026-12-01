@@ -1,5 +1,6 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, viewChild } from '@angular/core';
+import { formatNumber } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, LOCALE_ID, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatBadgeModule } from '@angular/material/badge';
 import { MatButtonModule } from '@angular/material/button';
@@ -89,8 +90,11 @@ export class AppShellComponent {
   protected readonly cart = navItem('cart');
   protected readonly logoutItem = navItem('logout');
 
+  private readonly locale = inject(LOCALE_ID);
+
+  /** One complete sentence per plural form; the count goes through the locale's number format. */
   protected readonly cartLabel = computed(() =>
-    this.cartCount() === 1 ? 'Cart, 1 item' : `Cart, ${this.cartCount()} items`,
+    this.cartCount() === 1 ? 'Cart, 1 item' : `Cart, ${formatNumber(this.cartCount(), this.locale)} items`,
   );
 
   protected logout(): void {
