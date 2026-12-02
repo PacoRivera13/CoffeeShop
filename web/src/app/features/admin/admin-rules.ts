@@ -20,9 +20,13 @@ const PRICE_STATUSES: Record<PriceStatus, StatusView> = {
   Superseded: { label: 'Superseded', icon: 'history' },
 };
 
-export function priceStatusView(status: string): StatusView & { status: PriceStatus } {
-  const known = (status in PRICE_STATUSES ? status : 'Superseded') as PriceStatus;
-  return { status: known, ...PRICE_STATUSES[known] };
+export function priceStatusView(status: string): StatusView & { status: string } {
+  return { status, ...(PRICE_STATUSES[status as PriceStatus] ?? unknownStatus(status)) };
+}
+
+/** A status this client does not know is shown as sent, never as one of the known ones. */
+function unknownStatus(status: string): StatusView {
+  return { label: status, icon: 'help' };
 }
 
 /** Stock status from the API, classified with the server's Inventory thresholds. */
@@ -35,9 +39,8 @@ const STOCK_STATUSES: Record<StockStatus, StatusView> = {
   OutOfStock: { label: 'Out of stock', icon: 'block' },
 };
 
-export function stockStatusView(status: string): StatusView & { status: StockStatus } {
-  const known = (status in STOCK_STATUSES ? status : 'Healthy') as StockStatus;
-  return { status: known, ...STOCK_STATUSES[known] };
+export function stockStatusView(status: string): StatusView & { status: string } {
+  return { status, ...(STOCK_STATUSES[status as StockStatus] ?? unknownStatus(status)) };
 }
 
 /** "20 kg", "1.25 kg": kilograms with up to three decimals (exact to the gram), in the app's LOCALE_ID. */

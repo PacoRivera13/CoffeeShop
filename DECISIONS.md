@@ -125,3 +125,5 @@
 - UX-3: the cart maps a 422 whose detail mentions currency to "Your cart mixes currencies" and keeps the cart; other 422s show as sent.
 - UX-3: after a restock the inventory page reloads the list and the summary, since statuses use the server's thresholds; the client-side low-stock threshold is gone.
 - UX-3: README.md is a ~100-line entry point; setup, configuration and test details moved to docs/development.md, diagrams and the API table to docs/architecture.md.
+- UX-3: e2e:full checks the KPI status counts only when the demo seed is present, so the default compose target still runs the purchase flow.
+- UX-3: an unknown price or stock status is shown as sent with a help icon, never mapped to a known status.

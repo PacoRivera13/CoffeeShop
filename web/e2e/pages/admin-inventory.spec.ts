@@ -82,8 +82,11 @@ test.describe('Admin inventory page', () => {
   test('a KPI load error shows a retry that reloads the summary', async ({ page }) => {
     await mockMovements(page);
     let calls = 0;
-    await page.route('**/api/admin/inventory/summary', (route) => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route('**/api/admin/inventory/summary', async (route) => {
       calls++;
+      if (calls > 1) await held;
       return calls === 1
         ? route.fulfill({ status: 500, contentType: 'application/problem+json', body: JSON.stringify({ title: 'Boom' }) })
         : route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(inventorySummary) });
@@ -93,9 +96,29 @@ test.describe('Admin inventory page', () => {
     await expect(page.getByTestId('kpi-error')).toContainText('The stock overview could not be loaded.');
     await expect(page.getByTestId('kpi-unavailable')).toHaveCount(4);
     await page.getByRole('button', { name: 'Retry' }).click();
+    await expect(page.getByTestId('kpi-skeleton')).toHaveCount(4);
+    release();
 
     await expect(page.getByTestId('kpi-total').getByTestId('kpi-value')).toHaveText('21.5 kg');
     await expect(page.getByTestId('kpi-error')).toHaveCount(0);
+  });
+
+  test('a failed refresh after a restock keeps the stock list', async ({ page }) => {
+    await mockMovements(page);
+    await mockRestock(page, 201, restockResponse(2, 6500, 5000));
+    let calls = 0;
+    await page.route('**/api/admin/inventory', (route) =>
+      ++calls === 1
+        ? route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(inventory) })
+        : route.fulfill({ status: 500, contentType: 'application/problem+json', body: JSON.stringify({ title: 'Boom' }) }),
+    );
+    await page.goto('/admin/inventory?product=2');
+    await page.getByLabel('Grams to add').fill('5000');
+    await page.getByRole('button', { name: 'Restock Colombia Huila' }).click();
+
+    await expect(page.getByRole('alert')).toContainText('The stock list could not be refreshed');
+    await expect(page.getByTestId('stock-row')).toHaveCount(inventory.length);
+    await expect(row(page, 'Colombia Huila').getByTestId('stock-grams')).toHaveText('6,500 g');
   });
 
   test('shows stock in grams and kilograms and the server status with icon and text', async ({ page }) => {

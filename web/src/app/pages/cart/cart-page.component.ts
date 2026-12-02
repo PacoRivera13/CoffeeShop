@@ -148,8 +148,8 @@ export class CartPageComponent {
   }
 }
 
-/** The API rejects a cart whose prices use more than one currency with a 422 whose detail names the currencies. */
+/** The API rejects a cart whose prices use more than one currency with this 422; other 422s keep their own message. */
 function isCurrencyProblem(body: unknown): boolean {
   const detail = (body as { detail?: unknown } | null)?.detail;
-  return typeof detail === 'string' && /currenc/i.test(detail);
+  return typeof detail === 'string' && /share one currency/i.test(detail);
 }

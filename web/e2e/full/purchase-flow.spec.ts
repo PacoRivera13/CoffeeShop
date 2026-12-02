@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * Full stack, no mocks: runs against a running stack (the compose web on :8080 by default; set
- * E2E_BASE_URL=http://localhost:4200 for scripts/dev). The KPI step needs the demo seed on a fresh database
- * (scripts/dev, after scripts/dev-reset). Admin credentials come from E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD and must
+ * E2E_BASE_URL=http://localhost:4200 for scripts/dev). With the demo seed the KPI step also checks the status counts,
+ * which needs a fresh database (scripts/dev-reset). Admin credentials come from E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD and must
  * match the Admin__Email / Admin__Password the API was started with. Run with `npm run e2e:full`.
  */
 
@@ -109,15 +109,19 @@ test('a customer buys coffee priced and stocked by an admin, and downloads the i
     await expect(row.getByTestId('stock-grams')).toHaveText(`${(before + 5000).toLocaleString('en-US')} g`);
   });
 
-  await test.step('inventory KPIs match the demo seed', async () => {
+  await test.step('inventory KPIs match the stock list', async () => {
     await page.goto('/admin/inventory');
     const kpis = page.getByTestId('inventory-kpis');
-    // Fresh demo seed: 4 demo coffees + the 3 migration-seed products (20000 g each) are healthy,
+    await expect(page.getByTestId('stock-row').first()).toBeVisible();
+    const demoSeed = (await page.getByTestId('stock-name').allTextContents()).includes('Chiapas Altura');
+    // Without the demo seed (compose) only the total is checked. Fresh demo seed: 4 demo coffees + the 3 migration-seed products (20000 g each) are healthy,
     // Yirgacheffe (1500 g) is low and Cerrado (400 g) is critical; nothing is out of stock.
-    await expect(kpis.getByTestId('kpi-healthy').getByTestId('kpi-value')).toHaveText('7');
-    await expect(kpis.getByTestId('kpi-low').getByTestId('kpi-value')).toHaveText('1');
-    await expect(kpis.getByTestId('kpi-critical').getByTestId('kpi-value')).toHaveText('1');
-    await expect(kpis.getByTestId('kpi-outofstock')).toHaveCount(0);
+    if (demoSeed) {
+      await expect(kpis.getByTestId('kpi-healthy').getByTestId('kpi-value')).toHaveText('7');
+      await expect(kpis.getByTestId('kpi-low').getByTestId('kpi-value')).toHaveText('1');
+      await expect(kpis.getByTestId('kpi-critical').getByTestId('kpi-value')).toHaveText('1');
+      await expect(kpis.getByTestId('kpi-outofstock')).toHaveCount(0);
+    }
 
     const grams = (await page.getByTestId('stock-grams').allTextContents()).reduce((sum, text) => sum + amountOf(text), 0);
     await expect(kpis.getByTestId('kpi-total').getByTestId('kpi-value')).toHaveText(

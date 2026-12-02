@@ -47,7 +47,7 @@ const PAST_DATE_TITLE = 'Effective date in the past';
     <mat-form-field class="sku-select">
       <mat-label>SKU</mat-label>
       <mat-select data-testid="sku-select" [value]="skuId()" (valueChange)="selectSku($event)">
-        @for (product of products.hasValue() ? products.value() : []; track product.id) {
+        @for (product of catalogProducts(); track product.id) {
           <mat-optgroup [label]="product.name">
             @for (sku of product.skus; track sku.id) {
               <mat-option [value]="+sku.id">{{ product.name }} · {{ grindName(sku.grind) }} · {{ sku.sizeG }} g</mat-option>
@@ -77,10 +77,12 @@ const PAST_DATE_TITLE = 'Effective date in the past';
           [pending]="saving()"
           [conflict]="conflict()"
           [currencies]="currencies.hasValue() ? currencies.value() : null"
+          [currenciesFailed]="!!currencies.error() && !currencies.isLoading()"
+          (retryCurrencies)="currencies.reload()"
           (save)="create($event)"
         />
       </div>
-    } @else if (!products.isLoading()) {
+    } @else if (products.hasValue()) {
       <app-empty-state icon="sell" title="No SKUs" message="There are no SKUs to price yet." />
     }
   `,
@@ -127,14 +129,16 @@ export class AdminPricesPageComponent {
 
   protected readonly products = rxResource({ stream: () => this.catalog.products() });
   protected readonly currencies = rxResource({ stream: () => this.api.body(getCurrencies, {}) });
+  /** value() throws while the resource is in error, so every read goes through here. */
+  protected readonly catalogProducts = computed(() => (this.products.hasValue() ? this.products.value() : []));
   protected readonly skuId = computed(() => {
     const fromUrl = Number(this.sku());
     if (Number.isInteger(fromUrl) && fromUrl > 0) return fromUrl;
-    const first = this.products.value()?.[0]?.skus[0];
+    const first = this.catalogProducts()[0]?.skus[0];
     return first ? Number(first.id) : null;
   });
   protected readonly skuName = computed(() => {
-    const sku = describeSku(this.products.value(), this.skuId() ?? -1);
+    const sku = describeSku(this.catalogProducts(), this.skuId() ?? -1);
     return sku ? `${sku.name} · ${grindLabel(sku.grind)} · ${sku.sizeG} g` : `SKU ${this.skuId()}`;
   });
 

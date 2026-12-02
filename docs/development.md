@@ -83,8 +83,9 @@ npm start              # http://localhost:4200, /api proxied to the API on :5121
 ```
 
 `npm run e2e:full` runs the purchase flow (`web/e2e/full/purchase-flow.spec.ts`) with no mocks against a running
-stack. It needs `E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD` equal to the stack's `Admin__Email` / `Admin__Password`. Its
-inventory KPI step expects a fresh demo seed, so run it against `scripts/dev` after `scripts/dev-reset`:
+stack. It needs `E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD` equal to the stack's `Admin__Email` / `Admin__Password`. On
+a stack with the demo seed (`scripts/dev`) it also checks the KPI status counts, which needs fresh data
+(`scripts/dev-reset` first); the compose stack on :8080, the default target, has no demo seed and skips the counts:
 
 ```bash
 E2E_BASE_URL=http://localhost:4200 E2E_ADMIN_EMAIL=<Admin__Email> E2E_ADMIN_PASSWORD=<Admin__Password> npm run e2e:full

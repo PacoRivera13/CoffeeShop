@@ -5,7 +5,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { Router } from '@angular/router';
-import { map } from 'rxjs';
+import { map, Subscription } from 'rxjs';
 import { getInventoryMovements } from '../../api/fn/admin-inventory/get-inventory-movements';
 import { getInventorySummary } from '../../api/fn/admin-inventory/get-inventory-summary';
 import { listInventory } from '../../api/fn/admin-inventory/list-inventory';
@@ -141,20 +141,23 @@ export class AdminInventoryPageComponent {
 
   protected readonly pageSize = MOVEMENTS_PAGE_SIZE;
   protected readonly inventory = rxResource({ stream: () => this.api.body(listInventory, undefined) });
+  /** value() throws while the resource is in error, so every read goes through here. */
+  private readonly items = computed(() => (this.inventory.hasValue() ? this.inventory.value() : []));
+  private listRefresh: Subscription | null = null;
   protected readonly summary = rxResource({ stream: () => this.api.body(getInventorySummary, undefined) });
-  /** The KPI cards keep their last figures while a reload runs. */
+  /** The KPI cards keep their last figures while a reload runs; a retry after an error shows the skeletons. */
   protected readonly summaryState = computed(() =>
-    this.summary.error() ? 'error' : this.summary.hasValue() ? 'ready' : 'loading',
+    this.summary.hasValue() ? 'ready' : this.summary.error() && !this.summary.isLoading() ? 'error' : 'loading',
   );
 
   protected readonly productId = computed(() => {
     const fromUrl = Number(this.product());
     if (Number.isInteger(fromUrl) && fromUrl > 0) return fromUrl;
-    const first = this.inventory.value()?.[0];
+    const first = this.items()[0];
     return first ? Number(first.productId) : null;
   });
   protected readonly selected = computed(
-    () => this.inventory.value()?.find((item) => Number(item.productId) === this.productId()) ?? null,
+    () => this.items().find((item) => Number(item.productId) === this.productId()) ?? null,
   );
   protected readonly pageNumber = computed(() => {
     const page = Number.parseInt(this.page() ?? '1', 10);
@@ -190,6 +193,8 @@ export class AdminInventoryPageComponent {
     const product = this.selected();
     if (!product || this.restocking()) return;
     this.restocking.set(true);
+    // A refresh still running would overwrite this restock with older stock.
+    this.listRefresh?.unsubscribe();
     this.error.set(null);
     this.api
       .body(restockProduct, { productId: Number(product.productId), body: { grams } })
@@ -207,7 +212,7 @@ export class AdminInventoryPageComponent {
           this.restockForm()?.reset();
           this.movements.reload();
           // Statuses and KPIs are classified by the server's thresholds.
-          this.inventory.reload();
+          this.refreshList();
           this.summary.reload();
           this.snackBar.open(`Added ${formatGrams(grams, this.locale)} to ${product.name}`, undefined, { duration: 4000 });
         },
@@ -215,6 +220,21 @@ export class AdminInventoryPageComponent {
           this.restocking.set(false);
           this.error.set(error);
         },
+      });
+  }
+
+  /** Re-reads the list without dropping the one on screen: unlike reload(), a failure keeps the last stock shown. */
+  private refreshList(): void {
+    this.listRefresh = this.api
+      .body(listInventory, undefined)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (items) => this.inventory.set(items),
+        error: () =>
+          this.error.set({
+            title: 'The stock list could not be refreshed',
+            detail: 'The restock was saved. Reload the page to see the current statuses.',
+          }),
       });
   }
 }

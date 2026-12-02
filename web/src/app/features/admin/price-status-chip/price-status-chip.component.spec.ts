@@ -14,6 +14,7 @@ describe('PriceStatusChipComponent', () => {
     ['Current', 'check_circle', /^Current$/],
     ['Scheduled', 'schedule', /^Scheduled for Jan 8, 2027$/],
     ['Superseded', 'history', /^Superseded$/],
+    ['Withdrawn', 'help', /^Withdrawn$/],
   ])('shows %s as icon + text', async (status, icon, text) => {
     await render(status);
 

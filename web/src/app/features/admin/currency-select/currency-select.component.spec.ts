@@ -49,6 +49,19 @@ describe('CurrencySelectComponent', () => {
     expect(second.control.value).toBe('MXN');
   });
 
+  it('says when the list failed to load and offers a retry', async () => {
+    const { fixture } = await render(null);
+    const retry = vi.fn();
+    fixture.componentInstance.retry.subscribe(retry);
+    fixture.componentRef.setInput('failed', true);
+    await fixture.whenStable();
+
+    await expect.element(page.getByText('The allowed currencies could not be loaded.')).toBeVisible();
+    await expect.element(page.getByText('Loading the allowed currencies.')).not.toBeInTheDocument();
+    await page.getByRole('button', { name: 'Retry' }).click();
+    expect(retry).toHaveBeenCalledOnce();
+  });
+
   it('names currencies in the injected locale', () => {
     expect(currencyLabel('MXN', 'es-MX')).toMatch(/^MXN - peso mexicano$/i);
     expect(currencyLabel('ZZZ', 'en-US')).toBe('ZZZ');

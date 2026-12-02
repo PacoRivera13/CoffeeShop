@@ -32,7 +32,9 @@ interface KpiView {
             type="button"
             data-testid="kpi-thresholds"
             aria-label="Stock thresholds"
+            #tip="matTooltip"
             [matTooltip]="help"
+            (click)="tip.show()"
           >
             <mat-icon aria-hidden="true">help</mat-icon>
           </button>

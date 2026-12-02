@@ -33,6 +33,7 @@ describe('StockRowComponent', () => {
     ['Low', 'warning', 'Low stock'],
     ['Critical', 'error', 'Critical stock'],
     ['OutOfStock', 'block', 'Out of stock'],
+    ['Discontinued', 'help', 'Discontinued'],
   ])('shows the server status %s as icon + text', async (status, icon, label) => {
     await render(1500, false, status);
 

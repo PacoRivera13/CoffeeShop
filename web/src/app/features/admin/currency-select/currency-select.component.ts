@@ -1,10 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, LOCALE_ID } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, LOCALE_ID, output } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { CurrenciesResponse } from '../../../api/models/currencies-response';
 
-/** "MXN - Mexican peso": the ISO code and its name in the app locale (Intl.DisplayNames); the code alone if unnamed. */
+/** "MXN - Mexican Peso": the ISO code and its name in the app locale (Intl.DisplayNames); the code alone if unnamed. */
 export function currencyLabel(code: string, locale: string): string {
   let name: string | undefined;
   try {
@@ -17,12 +19,12 @@ export function currencyLabel(code: string, locale: string): string {
 
 /**
  * Required currency picker fed by GET /pricing/currencies: only the allowed currencies, no free text, the default
- * preselected until the user picks another one.
+ * preselected until the user picks another one. A failed load says so and offers a retry.
  */
 @Component({
   selector: 'app-currency-select',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatFormFieldModule, MatSelectModule, ReactiveFormsModule],
+  imports: [MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, ReactiveFormsModule],
   template: `
     <mat-form-field class="field">
       <mat-label>Currency</mat-label>
@@ -31,22 +33,45 @@ export function currencyLabel(code: string, locale: string): string {
           <mat-option [value]="option.code">{{ option.label }}</mat-option>
         }
       </mat-select>
-      @if (currencies() === null) {
+      @if (currencies() === null && !failed()) {
         <mat-hint>Loading the allowed currencies.</mat-hint>
       }
       @if (control().hasError('required')) {
         <mat-error>Currency is required.</mat-error>
       }
     </mat-form-field>
+    @if (failed()) {
+      <div class="failed" data-testid="currencies-failed">
+        <mat-icon aria-hidden="true">error</mat-icon>
+        <span>The allowed currencies could not be loaded.</span>
+        <button mat-stroked-button type="button" data-testid="currencies-retry" (click)="retry.emit()">
+          <mat-icon aria-hidden="true">refresh</mat-icon>
+          Retry
+        </button>
+      </div>
+    }
   `,
   styles: `
     .field {
       width: 100%;
     }
+    .failed {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      color: var(--mat-sys-error);
+    }
+    button {
+      min-height: 44px;
+    }
   `,
 })
 export class CurrencySelectComponent {
   readonly currencies = input<CurrenciesResponse | null>(null);
+  /** The list could not be loaded (and no reload is running). */
+  readonly failed = input(false);
+  readonly retry = output<void>();
   readonly control = input.required<FormControl<string>>();
 
   private readonly locale = inject(LOCALE_ID);

@@ -123,6 +123,38 @@ test.describe('Admin prices page', () => {
       await expect(items.nth(0)).toHaveCSS('outline-style', 'dashed');
     });
 
+    test('a failed catalogue shows the error banner', async ({ page }) => {
+      await mockApi(page, 'GET', '/products', 500, { status: 500, title: 'Boom' });
+      const errors: string[] = [];
+      page.on('console', (message) => {
+        if (message.text().includes('ResourceValueError')) errors.push(message.text());
+      });
+      await page.goto('/admin/prices');
+
+      await expect(page.getByRole('alert')).toContainText('Boom');
+      await expect(page.getByText('No SKUs')).toHaveCount(0);
+      expect(errors).toEqual([]);
+    });
+
+    test('a failed currency list can be retried', async ({ page }) => {
+      await mockHistory(page, [priceHistory]);
+      let failing = true;
+      await page.route('**/api/pricing/currencies', (route) =>
+        failing
+          ? route.fulfill({ status: 500, contentType: 'application/problem+json', body: JSON.stringify({ title: 'Boom' }) })
+          : route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(currencies) }),
+      );
+      await page.goto('/admin/prices');
+      await expect(page.getByTestId('currencies-failed')).toContainText('The allowed currencies could not be loaded.');
+
+      failing = false;
+      await page.getByRole('button', { name: 'Retry' }).click();
+
+      await expect(page.getByRole('combobox', { name: 'Currency' })).toHaveText('MXN - Mexican Peso');
+      await expect(page.getByTestId('currencies-failed')).toHaveCount(0);
+      await expect(page.getByRole('alert')).toHaveCount(0);
+    });
+
     test('choosing a SKU loads its history', async ({ page }) => {
       const asked = await mockHistory(page, [priceHistory]);
       await page.goto('/admin/prices');

@@ -64,6 +64,18 @@ test.describe('Cart page', () => {
     await expect(page.getByTestId('cart-line')).toHaveCount(2);
   });
 
+  test('another 422 that mentions concurrency keeps its own message', async ({ page }) => {
+    await seedCart(page, [cartLine(11, 1)]);
+    await mockCheckout(page, [
+      { status: 422, body: { status: 422, title: 'Domain rule violated', detail: 'A concurrency rule was broken.' } },
+    ]);
+    await page.goto('/cart');
+
+    await page.getByRole('button', { name: 'Checkout' }).click();
+
+    await expect(page.getByRole('alert')).toContainText('A concurrency rule was broken.');
+  });
+
   test('shows the lines and an estimated total that follows the quantities', async ({ page }) => {
     await seedCart(page, [cartLine(11, 2), cartLine(21, 1)]);
     await page.goto('/cart');

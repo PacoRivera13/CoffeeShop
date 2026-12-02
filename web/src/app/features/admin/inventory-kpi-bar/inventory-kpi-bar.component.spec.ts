@@ -51,6 +51,16 @@ describe('InventoryKpiBarComponent', () => {
     await expect.element(page.getByRole('button', { name: 'Stock thresholds' })).toBeVisible();
   });
 
+  it('opens the thresholds on a tap, without hover', async () => {
+    const { fixture } = await render(inventorySummary, 'ready');
+    const tooltip = await TestbedHarnessEnvironment.loader(fixture).getHarness(MatTooltipHarness);
+
+    // A bare click event: no hover and no long press.
+    (page.getByTestId('kpi-thresholds').element() as HTMLElement).click();
+
+    await expect.poll(() => tooltip.isOpen()).toBe(true);
+  });
+
   it('shows skeletons while loading', async () => {
     await render(null, 'loading');
 

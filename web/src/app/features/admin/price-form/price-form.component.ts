@@ -58,7 +58,12 @@ export type PriceDateConflict = 'duplicate' | 'past' | null;
               <mat-error>Amount must be greater than 0.</mat-error>
             }
           </mat-form-field>
-          <app-currency-select [currencies]="currencies()" [control]="form.controls.currency" />
+          <app-currency-select
+            [currencies]="currencies()"
+            [failed]="currenciesFailed()"
+            [control]="form.controls.currency"
+            (retry)="retryCurrencies.emit()"
+          />
           <mat-form-field>
             <mat-label>Effective from (UTC)</mat-label>
             <input matInput type="date" data-testid="effective-from" [min]="minDate()" formControlName="effectiveFrom" />
@@ -107,6 +112,8 @@ export class PriceFormComponent {
   readonly pending = input(false);
   /** Allowed currencies and the default, from GET /pricing/currencies; null while loading. */
   readonly currencies = input<CurrenciesResponse | null>(null);
+  readonly currenciesFailed = input(false);
+  readonly retryCurrencies = output<void>();
   /** Set by the page from a 409 or 422 response; shown on the date field. */
   readonly conflict = input<PriceDateConflict>(null);
   readonly save = output<NewPrice>();

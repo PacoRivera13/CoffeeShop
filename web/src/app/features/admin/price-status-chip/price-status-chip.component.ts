@@ -26,7 +26,7 @@ import { priceStatusView } from '../admin-rules';
         <span>Scheduled for {{ effectiveFrom() | date: 'mediumDate' : 'UTC' }}</span>
       }
       @default {
-        <span>Superseded</span>
+        <span>{{ view().label }}</span>
       }
     }
   `,
