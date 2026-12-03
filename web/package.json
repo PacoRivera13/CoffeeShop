@@ -11,6 +11,7 @@
     "test:coverage-check": "node scripts/coverage-check.mjs",
     "e2e": "cross-env PLAYWRIGHT_BROWSERS_PATH=0 playwright test --project=desktop --project=mobile",
     "e2e:full": "cross-env PLAYWRIGHT_BROWSERS_PATH=0 E2E_FULL=1 playwright test --project=full",
+    "e2e:container": "cross-env PLAYWRIGHT_BROWSERS_PATH=0 E2E_CONTAINER=1 playwright test --project=container",
     "e2e:install": "cross-env PLAYWRIGHT_BROWSERS_PATH=0 playwright install chromium"
   },
   "private": true,

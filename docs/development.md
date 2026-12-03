@@ -47,6 +47,26 @@ The web app (nginx, proxying `/api`) listens on http://localhost:8080, the API o
 console on http://localhost:9001. Migrations are not applied at startup, and the compose stack has no demo seed; the
 `api` container restarts until the database and MinIO are ready.
 
+## Production images
+
+```bash
+docker build -f src/Api/Dockerfile -t coffeeshop-api .
+docker build -f src/Api/Dockerfile --target migrate -t coffeeshop-migrate .
+docker build -t coffeeshop-web web
+```
+
+All three run as non-root and take optional OCI label build args (`VERSION`, `REVISION`, `CREATED`, `SOURCE`). The API and
+the web app listen on 8080. Configuration and secrets are passed at run time only. Outside Development, migrations are
+applied only by the bundle, which exits 0 on success and can be rerun:
+
+```bash
+docker run --rm -e ConnectionStrings__Default="<connection string>" coffeeshop-migrate
+```
+
+`--connection "<connection string>"` works too. nginx sends the security headers and the Content-Security-Policy
+(`web/security-headers.conf`); `npm run e2e:container` in `web` checks them in a browser against the running web
+container (`E2E_BASE_URL`, default http://localhost:8080).
+
 ## Configuration
 
 | Setting | Purpose | Default |

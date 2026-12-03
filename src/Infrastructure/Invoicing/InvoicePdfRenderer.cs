@@ -22,7 +22,7 @@ public sealed class InvoicePdfRenderer
             {
                 header.Item().Text("CoffeeShop").FontSize(20).SemiBold();
                 header.Item().Text($"Invoice {invoice.InvoiceNumber}").FontSize(14);
-                header.Item().Text($"Date {invoice.IssuedAt.UtcDateTime:yyyy-MM-dd}    Order {invoice.OrderId}");
+                header.Item().Text(DateLine(invoice));
             });
 
             page.Content().PaddingVertical(20).Column(content =>
@@ -64,6 +64,10 @@ public sealed class InvoicePdfRenderer
 
             page.Footer().AlignCenter().Text("Demo receipt - not fiscally valid").FontSize(8);
         })).GeneratePdf();
+
+    // Invariant, so the host's culture cannot switch the calendar (th-TH would print a Buddhist year).
+    public static string DateLine(InvoiceDocument invoice) =>
+        string.Create(CultureInfo.InvariantCulture, $"Date {invoice.IssuedAt.UtcDateTime:yyyy-MM-dd}    Order {invoice.OrderId}");
 
     private static string Money(decimal amount) => amount.ToString("0.00", CultureInfo.InvariantCulture);
 }

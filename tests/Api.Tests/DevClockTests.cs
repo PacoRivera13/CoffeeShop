@@ -99,17 +99,30 @@ public partial class DevClockTests(MsSqlFixture fixture)
     [Fact]
     public void Source_never_reads_the_system_clock_directly()
     {
+        Assert.Empty(SourceFilesMatching(SystemClock()));
+    }
+
+    /// <summary>Migrations run only through dotnet ef or the migration bundle, never from the API process.</summary>
+    [Fact]
+    public void Source_never_applies_migrations()
+    {
+        Assert.Empty(SourceFilesMatching(AppliesMigrations()));
+    }
+
+    private static List<string> SourceFilesMatching(Regex pattern)
+    {
         var src = Path.Combine(RepositoryRoot(), "src");
-        var offenders = Directory.EnumerateFiles(src, "*.cs", SearchOption.AllDirectories)
+        return Directory.EnumerateFiles(src, "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}Migrations{Path.DirectorySeparatorChar}")
                 && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                 && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
-            .Where(f => SystemClock().IsMatch(File.ReadAllText(f)))
+            .Where(f => pattern.IsMatch(File.ReadAllText(f)))
             .Select(f => Path.GetRelativePath(src, f))
             .ToList();
-
-        Assert.Empty(offenders);
     }
+
+    [GeneratedRegex(@"\b(Migrate|EnsureCreated)(Async)?\s*\(")]
+    private static partial Regex AppliesMigrations();
 
     // Also catches reading the system TimeProvider directly, which would bypass the shifted and test clocks.
     [GeneratedRegex(@"\bDate(Time|TimeOffset)\.(UtcNow|Now|Today)\b|\bTimeProvider\.System\.Get(UtcNow|LocalNow|Timestamp)\b")]

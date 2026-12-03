@@ -37,6 +37,10 @@ Order.idempotency_key: same Idempotency-Key from the same customer -> original o
 - Every "now" comes from the injected TimeProvider (a test fails on DateTime/DateTimeOffset.Now|UtcNow in src). Dev__ClockOffsetDays shifts it in Development only (startup fails elsewhere); JWT issuing, presigned URLs and log timestamps use the keyed real clock (Clocks.Real).
 - Every request gets an X-Correlation-Id (echoed when safe, otherwise generated) that scopes all its log lines; /health never exposes configuration.
 - Demo seed is opt-in (Seed__Demo=true) and Development-only: any other environment fails startup. It writes through the domain entities and application services (restocks, real order flow), is idempotent (skips when "Chiapas Altura" exists) and never replaces test data: the migration seed and test fixtures stay separate.
+- Container images run as non-root (API and migrate `$APP_UID`, web uid 101).
+- Migrations outside Development are applied only through the migration bundle (the `migrate` image); the API never migrates (a test fails on Migrate/EnsureCreated calls in src).
+- No secrets in images, build args or logs; configuration arrives at run time.
+- The Content-Security-Policy (`web/security-headers.conf`) stays enabled; every relaxation is logged in DECISIONS.md and `npm run e2e:container` must pass.
 - Every web component has a colocated Vitest browser spec (`<name>.component.spec.ts`, real Chromium).
 - Every routed page has a Playwright spec (`web/e2e/pages/<page>.spec.ts`) with the API mocked, run on the desktop and mobile projects.
 - Web tests use typed fixtures from the generated API models (`web/testing/fixtures`), locators by role or test id only, and no fixed waits.

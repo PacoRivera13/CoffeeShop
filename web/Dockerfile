@@ -1,5 +1,5 @@
-# Builds the Angular app and serves it with nginx, which also proxies /api to the api service.
-FROM node:26.13.1-alpine AS build
+# Builds the Angular app and serves it with nginx (non-root), which also proxies /api to the api service.
+FROM --platform=$BUILDPLATFORM node:26.13.1-alpine AS build
 WORKDIR /src
 COPY package.json package-lock.json ./
 # Install scripts stay blocked as in development (DECISIONS.md); the prebuilt platform binaries are enough.
@@ -7,7 +7,18 @@ RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY . .
 RUN npx ng build --configuration production
 
-FROM nginx:1.29.3-alpine
+FROM nginxinc/nginx-unprivileged:1.30.6-alpine
+ARG VERSION=dev
+ARG REVISION=unknown
+ARG CREATED=unknown
+ARG SOURCE=unknown
+LABEL org.opencontainers.image.title="coffeeshop-web" \
+      org.opencontainers.image.version="$VERSION" \
+      org.opencontainers.image.revision="$REVISION" \
+      org.opencontainers.image.created="$CREATED" \
+      org.opencontainers.image.source="$SOURCE"
+COPY security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /src/dist/web/browser /usr/share/nginx/html
+USER 101
 EXPOSE 8080

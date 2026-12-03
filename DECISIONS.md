@@ -71,7 +71,7 @@
 - Breakpoints live only in _breakpoints.scss; TypeScript reads them through CSS custom properties to build CDK BreakpointObserver queries.
 - The drawer uses mat-button links instead of mat-nav-list, whose module pulls @angular/forms into the initial bundle (about 78 kB).
 - npm 11 install scripts stay blocked (esbuild, lmdb, msgpackr-extract, @parcel/watcher); their prebuilt binaries are enough.
-- index.html carries a small inline script that applies the saved theme before first paint; a future Content-Security-Policy must allow it by hash.
+- The saved theme is applied before first paint by a blocking script (since 7a the file public/theme-init.js, so the CSP needs no inline hash).
 - The web session ends on a timer at the token expiry; register no longer signs in on its own, the page does, and a failed sign-in after registering sends the user to /login.
 - Milestone 5b needed no API change: GET /products already returns SKU ids, and the 409 stock problem carries productId, requiredG and availableG.
 - The catalogue accepts an optional ?asOf= query parameter and forwards it to GET /skus/{id}/price, to preview scheduled prices.
@@ -127,3 +127,14 @@
 - UX-3: README.md is a ~100-line entry point; setup, configuration and test details moved to docs/development.md, diagrams and the API table to docs/architecture.md.
 - UX-3: e2e:full checks the KPI status counts only when the demo seed is present, so the default compose target still runs the purchase flow.
 - UX-3: an unknown price or stock status is shown as sent with a help icon, never mapped to a known status.
+- 7a: QuestPDF needs no extra packages in aspnet:10.0: its native libraries link only to libstdc++, libgcc, zlib and libc, and Lato is bundled (invoice verified in the container through a real order, accents included).
+- 7a: InvariantGlobalization stays off (SqlClient refuses it); aspnet:10.0 and runtime-deps:10.0 ship ICU. The invoice date is now formatted with the invariant culture, like the amounts (checked with LANG=th_TH).
+- 7a: publish targets the image's RID (framework-dependent), which drops the native libraries of other platforms; `dotnet restore` gets the same RID so --no-restore works.
+- 7a: the migrate image uses plain runtime-deps:10.0, not chiseled (ICU included, `id` available); the self-contained bundle is ~197 MB because it carries the framework and the API's dependencies.
+- 7a: only the csproj files are copied before restore, not CoffeeShop.slnx, which references the test projects that .dockerignore excludes.
+- 7a: the API never applied migrations at startup, so nothing changed there; a source-scan test now guards it.
+- 7a: CSP relaxations: style-src 'unsafe-inline' (Angular component styles) and img-src data:, both from the brief; nothing else was needed. object-src, base-uri and form-action are tightened on top.
+- 7a: angular.json turns off critical-CSS inlining, whose inline onload handler the CSP would block; the stylesheet then blocks the first paint.
+- 7a: nginx caches only content-hashed files (name-HASH8.js/css and media/) as immutable; favicon, flags and theme-init.js are no-cache and a missing asset is a 404, not index.html.
+- 7a: the web image keeps resolving http://api:8080 through Docker's DNS (127.0.0.11); another orchestrator needs its own resolver.
+- 7a: CSP specs are a separate Playwright project (e2e:container) because ng serve sends no CSP and skipped tests are forbidden.
