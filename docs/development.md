@@ -99,6 +99,7 @@ npm ci
 npm run e2e:install    # Chromium for both test layers, inside node_modules
 npm test               # coverage check + Vitest component tests in Chromium
 npm run e2e            # Playwright page tests, desktop and mobile, API mocked
+npm run e2e:container  # CSP, headers and caching against the running web container
 npm start              # http://localhost:4200, /api proxied to the API on :5121
 ```
 

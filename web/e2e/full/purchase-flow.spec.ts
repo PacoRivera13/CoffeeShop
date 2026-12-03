@@ -138,12 +138,15 @@ test('a customer buys coffee priced and stocked by an admin, and downloads the i
     await page.getByLabel('Amount').fill('15');
     await page.getByTestId('effective-from').fill(addDaysUtc(0));
     // The form sends a date (00:00 UTC), but a database migrated today has an MXN price effective later today. The
-    // request goes out with the current instant instead (minus 2 s of clock skew), which outranks any earlier price.
+    // request goes out with the server's current instant instead, which outranks any earlier price.
+    const serverNow = new Date((await request.get('/')).headers()['date']).getTime();
+    const startOfDay = new Date(serverNow).setUTCHours(0, 0, 0, 0);
+    const effectiveFrom = new Date(Math.max(serverNow - 1_000, startOfDay)).toISOString();
     await page.route('**/api/prices', (route) =>
       route.continue({
         postData: JSON.stringify({
           ...route.request().postDataJSON(),
-          effectiveFrom: new Date(Date.now() - 2_000).toISOString(),
+          effectiveFrom,
         }),
       }),
     );

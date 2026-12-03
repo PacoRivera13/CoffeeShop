@@ -74,6 +74,7 @@ cd web
 npm ci && npm run e2e:install      # once: packages and Chromium
 npm test                           # coverage check + Vitest component tests in Chromium
 npm run e2e                        # Playwright page tests, desktop and mobile, API mocked
+npm run e2e:container              # CSP, headers and caching against the running web container
 npm run e2e:full                   # purchase flow against a running stack (see docs/development.md)
 ```
 

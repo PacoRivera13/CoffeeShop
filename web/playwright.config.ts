@@ -35,8 +35,8 @@ export default defineConfig({
           },
         ]
       : [
-          { name: 'desktop', testDir: './e2e/pages', use: { ...devices['Desktop Chrome'] } },
-          { name: 'mobile', testDir: './e2e/pages', use: { ...devices['Pixel 7'] } },
+          { name: 'desktop', testIgnore: /(full|container)\//, use: { ...devices['Desktop Chrome'] } },
+          { name: 'mobile', testIgnore: /(full|container)\//, use: { ...devices['Pixel 7'] } },
         ],
   // The default run mocks the API and serves the app with ng serve; the full run uses the compose stack instead.
   ...(isFull || isContainer

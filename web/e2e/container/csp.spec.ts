@@ -45,16 +45,22 @@ async function collectViolations(page: Page): Promise<string[]> {
   return violations;
 }
 
-async function mockEverything(page: Page): Promise<void> {
-  await page.route('**/api/**', (route) => route.fulfill({ status: 404, contentType: 'application/problem+json', body: '{}' }));
+/** Returns the API calls no mock answered: each one would leave its page in an error state, so tests expect none. */
+async function mockEverything(page: Page): Promise<string[]> {
+  const unmocked: string[] = [];
+  await page.route('**/api/**', (route) => {
+    unmocked.push(`${route.request().method()} ${route.request().url()}`);
+    return route.fulfill({ status: 404, contentType: 'application/problem+json', body: '{}' });
+  });
   await mockCatalog(page);
   await mockApi(page, 'GET', '/orders/1', 200, order({ id: 1 }));
   await mockApi(page, 'GET', '/orders?*', 200, orderPage([order({ id: 1 })]));
   await mockApi(page, 'GET', '/skus/*/prices*', 200, priceHistory);
   await mockApi(page, 'GET', '/pricing/currencies', 200, currencies);
-  await mockApi(page, 'GET', '/inventory', 200, inventory);
+  await mockApi(page, 'GET', '/admin/inventory', 200, inventory);
   await mockApi(page, 'GET', '/admin/inventory/summary', 200, inventorySummary);
   await mockApi(page, 'GET', '/admin/inventory/*/movements*', 200, movementPage([movement()]));
+  return unmocked;
 }
 
 for (const colorScheme of ['light', 'dark'] as const) {
@@ -64,7 +70,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const failures: string[] = [];
       page.on('requestfailed', (r) => failures.push(r.url()));
       await page.emulateMedia({ colorScheme });
-      await mockEverything(page);
+      const unmocked = await mockEverything(page);
       if (role) await signInAs(page, role);
       if (path === '/cart') await seedCart(page, [cartLine(11, 1)]);
 
@@ -74,6 +80,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(page.getByRole('heading', { level: 1 }).filter({ hasText: heading })).toBeVisible();
       await page.waitForLoadState('networkidle');
       expect(await page.evaluate(() => document.fonts.check('16px Inter') && document.fonts.size > 0)).toBe(true);
+      expect(unmocked).toEqual([]);
       expect(failures).toEqual([]);
       expect(violations).toEqual([]);
     });
@@ -87,7 +94,7 @@ test('overlays and the saved theme work under the CSP', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('roastery.theme', 'dark'));
 
   await page.goto('/admin/prices');
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  expect(await page.evaluate(() => document.documentElement.dataset['theme'])).toBe('dark');
   await page.getByRole('combobox', { name: 'Currency' }).click();
   await expect(page.getByRole('option', { name: 'USD - US Dollar' })).toBeVisible();
 
@@ -109,8 +116,7 @@ test('the CSP is enforced: an injected inline script is blocked and reported', a
   expect(await page.evaluate(() => 'injected' in window)).toBe(false);
 });
 
-test('headers and caching', async ({ page, request }) => {
-  await mockEverything(page);
+test('headers and caching', async ({ request }) => {
   const shell = await request.get('/orders/1');
   const html = await shell.text();
   const hashed = html.match(/main-[\w-]{8}\.js/)![0];
