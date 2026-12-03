@@ -138,3 +138,4 @@
 - 7a: nginx caches only content-hashed files (name-HASH8.js/css and media/) as immutable; favicon, flags and theme-init.js are no-cache and a missing asset is a 404, not index.html.
 - 7a: the web image keeps resolving http://api:8080 through Docker's DNS (127.0.0.11); another orchestrator needs its own resolver.
 - 7a: CSP specs are a separate Playwright project (e2e:container) because ng serve sends no CSP and skipped tests are forbidden.
+- 7a: e2e:full sends its USD price with the current instant (rewriting the form's date), so it also passes on a database migrated the same day.

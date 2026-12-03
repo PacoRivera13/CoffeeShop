@@ -137,10 +137,20 @@ test('a customer buys coffee priced and stocked by an admin, and downloads the i
     await page.getByRole('option', { name: 'USD - US Dollar' }).click();
     await page.getByLabel('Amount').fill('15');
     await page.getByTestId('effective-from').fill(addDaysUtc(0));
+    // The form sends a date (00:00 UTC), but a database migrated today has an MXN price effective later today. The
+    // request goes out with the current instant instead (minus 2 s of clock skew), which outranks any earlier price.
+    await page.route('**/api/prices', (route) =>
+      route.continue({
+        postData: JSON.stringify({
+          ...route.request().postDataJSON(),
+          effectiveFrom: new Date(Date.now() - 2_000).toISOString(),
+        }),
+      }),
+    );
     const response = page.waitForResponse((r) => r.url().endsWith('/api/prices') && r.request().method() === 'POST');
     await page.getByRole('button', { name: 'Add price' }).click();
-    // An earlier run today already added it (409); the current price is USD either way.
-    expect([201, 409]).toContain((await response).status());
+    expect((await response).status()).toBe(201);
+    await page.unroute('**/api/prices');
 
     const current = page.getByRole('table', { name: 'Price history' }).getByTestId('price-row').filter({
       has: page.getByTestId('current-chip'),

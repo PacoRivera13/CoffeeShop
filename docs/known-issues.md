@@ -35,11 +35,3 @@ Deliberate deferrals found during the 6c verification pass. Each entry: symptom,
 - **Cause:** outbox timestamps, backoff and claim leases use the application clock, which was shifted when they were written.
 - **Why deferred:** the offset is a Development-only tool; rewriting timestamps on startup would add risk to production code
   for a dev convenience. Workaround: let pending messages drain before removing the offset, or run `scripts/dev-reset`.
-
-## e2e:full USD step fails on a database migrated the same day
-
-- **Symptom:** on a database migrated today (UTC), the step "a USD price shows USD" still sees the MXN price.
-- **Cause:** the SwitchCatalogToMxn migration adds MXN prices effective at migration time, which outrank the USD price the
-  spec adds for today 00:00 UTC. Prices are insert-only (trigger), so a run cannot backdate them.
-- **Why deferred:** found in 7a on an empty database; it is not related to the images. Expected to pass from the next UTC
-  day on (not yet confirmed); a fix would let the spec pick a SKU or date that does not collide.
