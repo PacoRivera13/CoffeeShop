@@ -40,7 +40,7 @@ if (-not ($secrets -match '^Jwt:Key = ')) {
     Invoke-Native dotnet @('user-secrets', 'set', 'Jwt:Key', [Convert]::ToBase64String($bytes), '--project', 'src/Api') | Out-Null
 }
 
-Invoke-Native docker @('compose', 'up', '-d', 'db', 'minio')
+Invoke-Native docker @('compose', '-f', 'docker-compose.yml', '-f', 'docker-compose.dev.yml', 'up', '-d', 'db', 'minio')
 
 function Wait-Ready([string] $Name, [scriptblock] $Probe) {
     for ($i = 0; $i -lt 60; $i++) {

@@ -143,7 +143,7 @@
 - 7b: only the api gets Admin__* (and, in the demo override, Seed__*): every process seeds at startup, so scaled workers would race to create the same user.
 - 7b: minio-init uses the MinIO image itself (it ships mc and bash), so no client image is pulled; the bucket gets no policy, so it stays private.
 - 7b: the MinIO and worker healthchecks speak HTTP/1.1 over bash /dev/tcp (no curl, wget or grep in those images); the API is checked by web's wget of /api/health.
-- 7b: compose keeps the db port on 127.0.0.1:1433 because scripts/dev runs the API on the host against it; the volume keeps the name sqlserver-data.
+- 7b: the db port is published only by docker-compose.dev.yml (scripts/dev runs the API on the host); the volume keeps the name sqlserver-data.
 - 7b: Outbox__MaxAttempts is 8 in compose (about 4 min of backoff) so a short MinIO outage still ends with the invoice.
 - 7b: read_only works for api, worker and web with only /tmp as tmpfs; ASP.NET then keeps its DataProtection keys in memory, which is harmless because nothing the app protects outlives a process (JWTs are HMAC-signed with Jwt__Key).
 - 7b: smoke checks the 6 demo products by name, since the catalogue also lists the 3 migration-seed products (9 in total; see known-issues.md).

@@ -30,7 +30,7 @@ if ! dotnet user-secrets list --project src/Api 2>/dev/null | grep -q '^Jwt:Key 
   dotnet user-secrets set "Jwt:Key" "$(openssl rand -base64 48)" --project src/Api >/dev/null
 fi
 
-docker compose up -d db minio
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d db minio
 
 wait_for() {
   local name="$1"; shift

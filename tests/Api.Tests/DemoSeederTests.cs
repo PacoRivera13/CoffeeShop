@@ -134,6 +134,18 @@ public class DemoSeederTests(MsSqlFixture fixture)
         Assert.All(DemoProducts, name => Assert.Contains(products!, p => p.Name == name));
     }
 
+    [Theory]
+    [InlineData("/openapi/v1.json")]
+    [InlineData("/swagger/index.html")]
+    public async Task Demo_does_not_expose_the_developer_endpoints(string path)
+    {
+        await using var factory = fixture.CreateFactory().WithWebHostBuilder(host => host.UseEnvironment(AppEnvironments.Demo));
+
+        var response = await factory.CreateClient().GetAsync(path);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
     [Fact]
     public async Task Stock_equals_the_sum_of_the_movement_ledger_for_every_product()
     {

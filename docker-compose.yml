@@ -1,5 +1,5 @@
 # Production-like local stack: no demo data, API and outbox worker as separate services, only web (8080) and MinIO
-# (9000, for presigned URLs) published. Every setting comes from .env (see .env.example).
+# (9000 for presigned URLs, 9001 console) published. Every setting comes from .env (see .env.example).
 #   docker compose up -d --build
 # Demo data on top: docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d --build
 
@@ -35,9 +35,7 @@ services:
       MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env}
       # Read by sqlcmd in the healthcheck, so the password never appears on a command line.
       SQLCMDPASSWORD: ${MSSQL_SA_PASSWORD}
-    ports:
-      # Only for scripts/dev, which runs the API on the host.
-      - "127.0.0.1:1433:1433"
+    # Not published; docker-compose.dev.yml publishes 1433 for scripts/dev, which runs the API on the host.
     volumes:
       - sqlserver-data:/var/opt/mssql
     healthcheck:

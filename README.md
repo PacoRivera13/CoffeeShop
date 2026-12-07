@@ -73,8 +73,8 @@ docker compose down                                                           # 
 ```
 
 Migrations run once (`migrate`) before the API and the outbox `worker` start (`--scale worker=2` works). Ports: web app
-http://localhost:8080 (the API only through `/api`), MinIO 9000 for invoice downloads and its console 9001; SQL Server
-on 1433 for `scripts/dev`. Set `Jwt__Key` in `.env` first; SQL Server needs about 2 GB of memory.
+http://localhost:8080 (the API only through `/api`), MinIO 9000 for invoice downloads and its console 9001 (SQL Server is
+published on 1433 only by `scripts/dev`). Set `Jwt__Key` in `.env` first; SQL Server needs about 2 GB of memory.
 
 Other ways to run it (IDE debugging, IDE debugging, user-secrets) and every setting are in
 [docs/development.md](docs/development.md).

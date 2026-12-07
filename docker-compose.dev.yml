@@ -1,0 +1,5 @@
+# Used by scripts/dev-infra only: publishes SQL Server on 127.0.0.1:1433 for the API running on the host.
+services:
+  db:
+    ports:
+      - "127.0.0.1:1433:1433"

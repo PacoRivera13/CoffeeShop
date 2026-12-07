@@ -45,8 +45,9 @@ scripts/smoke.sh                                                              # 
 
 Services, in start order: `db` and `minio` (healthchecks), `minio-init` (creates the private bucket, exits 0) and
 `migrate` (the migration bundle, exits 0), then `api` (HTTP only, `Outbox__Enabled=false`), `worker` (the same image
-running only the outbox dispatcher; scale it with `--scale worker=2`) and `web`. Only web (8080), MinIO (9000 for
-presigned invoice URLs, 9001 console) and SQL Server (1433, for `scripts/dev`) are published, all on 127.0.0.1; the API
+running only the outbox dispatcher; scale it with `--scale worker=2`) and `web`. Only web (8080) and MinIO (9000 for
+presigned invoice URLs, 9001 console) are published, on 127.0.0.1 (`scripts/dev` adds SQL Server on 1433 through
+`docker-compose.dev.yml`); the API
 is reached through `/api`. api, worker and web run with a read-only root filesystem and a tmpfs `/tmp`.
 
 The Demo environment is production-like (no Swagger, developer pages or dev clock) but allows `Seed__Demo=true`; only
@@ -135,6 +136,6 @@ src/Api              Minimal API endpoints, auth, OpenAPI, Dockerfile
 tests/*.Tests        Domain, Application, Infrastructure and Api (integration) tests
 web/                 Angular app: src/app (core, layout, shared, features, pages, generated api), e2e, testing/fixtures
 docs/                Architecture, development, manual test plan, known issues, backlog
-docker-compose.yml   db, minio, minio-init, migrate, api, worker, web (nginx); docker-compose.demo.yml adds the demo seed
+docker-compose.yml   db, minio, minio-init, migrate, api, worker, web (nginx); docker-compose.demo.yml adds the demo seed, docker-compose.dev.yml the SQL port for scripts/dev
 openapi.json         Committed API contract, kept in sync by a test
 ```
