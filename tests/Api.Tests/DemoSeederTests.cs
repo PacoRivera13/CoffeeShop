@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using CoffeeShop.Domain.Entities;
+using CoffeeShop.Infrastructure.Hosting;
 using CoffeeShop.Infrastructure.Persistence;
 using CoffeeShop.Infrastructure.Seeding;
 using Microsoft.AspNetCore.Hosting;
@@ -102,15 +103,35 @@ public class DemoSeederTests(MsSqlFixture fixture)
         Assert.Equal([OrderStatus.Pending, OrderStatus.Paid, OrderStatus.Delivered, OrderStatus.Cancelled], statuses.Order());
     }
 
-    [Fact]
-    public void Refuses_to_start_outside_Development()
+    [Theory]
+    [InlineData("Production")]
+    [InlineData("Staging")]
+    public void Refuses_to_start_outside_Development_and_Demo(string environment)
     {
         using var factory = fixture.CreateFactory(("Seed:Demo", "true"))
-            .WithWebHostBuilder(host => host.UseEnvironment(Environments.Production));
+            .WithWebHostBuilder(host => host.UseEnvironment(environment));
 
         var error = Assert.ThrowsAny<Exception>(() => factory.Server);
 
         Assert.Contains("Seed__Demo=true is only allowed", Flatten(error));
+    }
+
+    [Fact]
+    public async Task Seeds_at_startup_in_the_Demo_environment()
+    {
+        await using var empty = await fixture.CreateFactoryOnNewDatabaseAsync("CoffeeShopDemoEnvironment");
+        await using var factory = empty.WithWebHostBuilder(host =>
+        {
+            host.UseEnvironment(AppEnvironments.Demo);
+            host.UseSetting("Seed:Demo", "true");
+            host.UseSetting("Seed:CustomerEmail", "demo-env@example.test");
+            host.UseSetting("Seed:CustomerPassword", MsSqlFixture.DemoCustomerPassword);
+        });
+
+        var products = await factory.CreateClient().GetFromJsonAsync<ProductResponse[]>("/products");
+
+        Assert.Equal(AppEnvironments.Demo, factory.Services.GetRequiredService<IHostEnvironment>().EnvironmentName);
+        Assert.All(DemoProducts, name => Assert.Contains(products!, p => p.Name == name));
     }
 
     [Fact]

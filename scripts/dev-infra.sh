@@ -30,7 +30,7 @@ if ! dotnet user-secrets list --project src/Api 2>/dev/null | grep -q '^Jwt:Key 
   dotnet user-secrets set "Jwt:Key" "$(openssl rand -base64 48)" --project src/Api >/dev/null
 fi
 
-docker compose up -d sqlserver minio
+docker compose up -d db minio
 
 wait_for() {
   local name="$1"; shift
@@ -40,7 +40,7 @@ wait_for() {
   done
   echo "$name did not become ready within 120 s." >&2; exit 1
 }
-wait_for "SQL Server" docker compose exec -T sqlserver /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -Q "SELECT 1"
+wait_for "SQL Server" docker compose exec -T db /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -Q "SELECT 1"
 wait_for "MinIO" curl -fsS http://127.0.0.1:9000/minio/health/ready
 
 export ASPNETCORE_ENVIRONMENT=Development

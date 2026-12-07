@@ -38,14 +38,21 @@ Development defaults point the API at LocalDB and at MinIO on `localhost:9000`. 
 ## Everything in Docker
 
 ```bash
-docker compose up -d --build
-ConnectionStrings__Default="Server=127.0.0.1,1433;Database=CoffeeShop;User Id=sa;Password=<MSSQL_SA_PASSWORD>;TrustServerCertificate=True" \
-  dotnet ef database update -p src/Infrastructure -s src/Api
+docker compose up -d --build                                                  # production-like (Production)
+docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d --build # Demo environment + demo seed
+scripts/smoke.sh                                                              # or .ps1: health, demo catalogue, e2e:full
 ```
 
-The web app (nginx, proxying `/api`) listens on http://localhost:8080, the API on http://localhost:8081 and the MinIO
-console on http://localhost:9001. Migrations are not applied at startup, and the compose stack has no demo seed; the
-`api` container restarts until the database and MinIO are ready.
+Services, in start order: `db` and `minio` (healthchecks), `minio-init` (creates the private bucket, exits 0) and
+`migrate` (the migration bundle, exits 0), then `api` (HTTP only, `Outbox__Enabled=false`), `worker` (the same image
+running only the outbox dispatcher; scale it with `--scale worker=2`) and `web`. Only web (8080), MinIO (9000 for
+presigned invoice URLs, 9001 console) and SQL Server (1433, for `scripts/dev`) are published, all on 127.0.0.1; the API
+is reached through `/api`. api, worker and web run with a read-only root filesystem and a tmpfs `/tmp`.
+
+The Demo environment is production-like (no Swagger, developer pages or dev clock) but allows `Seed__Demo=true`; only
+the api gets it, plus the Admin user. Every setting comes from `.env` (documented in `.env.example`). Smoke checks the
+demo stock counts, so manual stock changes make it fail; `docker compose -f docker-compose.yml -f
+docker-compose.demo.yml down -v` resets the data. Repeated smoke runs on the same data pass. `down` without `-v` keeps the data, and the seeder skips itself.
 
 ## Production images
 
@@ -74,7 +81,7 @@ container (`E2E_BASE_URL`, default http://localhost:8080).
 | `ConnectionStrings__Default` | SQL Server connection | LocalDB in Development |
 | `Jwt__Key`, `Jwt__Issuer`, `Jwt__Audience` | Token signing; the app refuses to start without them (key ≥ 32 chars) | — |
 | `Admin__Email`, `Admin__Password` | Seed an Admin user at startup when both are set | — |
-| `Seed__Demo`, `Seed__CustomerEmail`, `Seed__CustomerPassword` | Demo catalogue, stock, customer and orders (Development only) | — |
+| `Seed__Demo`, `Seed__CustomerEmail`, `Seed__CustomerPassword` | Demo catalogue, stock, customer and orders (Development or Demo only) | — |
 | `Storage__Endpoint`, `Storage__PublicEndpoint` | Internal S3 endpoint, and the one used to sign browser URLs | `http://localhost:9000` in Development |
 | `Storage__Bucket`, `Storage__AccessKey`, `Storage__SecretKey`, `Storage__Region` | Bucket and credentials | `coffeeshop-invoices`, `us-east-1` |
 | `Storage__CreateBucketIfMissing` | Create the private bucket at startup | `true` in Development |
@@ -106,7 +113,7 @@ npm start              # http://localhost:4200, /api proxied to the API on :5121
 `npm run e2e:full` runs the purchase flow (`web/e2e/full/purchase-flow.spec.ts`) with no mocks against a running
 stack. It needs `E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD` equal to the stack's `Admin__Email` / `Admin__Password`. On
 a stack with the demo seed (`scripts/dev`) it also checks the KPI status counts, which needs fresh data
-(`scripts/dev-reset` first); the compose stack on :8080, the default target, has no demo seed and skips the counts:
+(`scripts/dev-reset` first); the default compose stack on :8080 has no demo seed and skips the counts (the demo stack has it):
 
 ```bash
 E2E_BASE_URL=http://localhost:4200 E2E_ADMIN_EMAIL=<Admin__Email> E2E_ADMIN_PASSWORD=<Admin__Password> npm run e2e:full
@@ -128,6 +135,6 @@ src/Api              Minimal API endpoints, auth, OpenAPI, Dockerfile
 tests/*.Tests        Domain, Application, Infrastructure and Api (integration) tests
 web/                 Angular app: src/app (core, layout, shared, features, pages, generated api), e2e, testing/fixtures
 docs/                Architecture, development, manual test plan, known issues, backlog
-docker-compose.yml   sqlserver, minio, api, web (nginx)
+docker-compose.yml   db, minio, minio-init, migrate, api, worker, web (nginx); docker-compose.demo.yml adds the demo seed
 openapi.json         Committed API contract, kept in sync by a test
 ```

@@ -75,6 +75,7 @@ public partial class DevClockTests(MsSqlFixture fixture)
     [Theory]
     [InlineData("Production")]
     [InlineData("Staging")]
+    [InlineData("Demo")]
     public void The_offset_is_rejected_outside_Development(string environment)
     {
         using var factory = fixture.CreateFactory(("Dev:ClockOffsetDays", "8"))

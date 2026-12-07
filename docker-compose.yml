@@ -1,17 +1,56 @@
+# Production-like local stack: no demo data, API and outbox worker as separate services, only web (8080) and MinIO
+# (9000, for presigned URLs) published. Every setting comes from .env (see .env.example).
+#   docker compose up -d --build
+# Demo data on top: docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d --build
+
+x-api-env: &api-env
+  ConnectionStrings__Default: "Server=db;Database=CoffeeShop;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+  Jwt__Key: ${Jwt__Key:?Set Jwt__Key in .env (32+ random characters)}
+  Jwt__Issuer: ${Jwt__Issuer:-coffeeshop}
+  Jwt__Audience: ${Jwt__Audience:-coffeeshop}
+  Storage__Endpoint: http://minio:9000
+  # The browser opens presigned invoice URLs, so they are signed for the published MinIO port.
+  Storage__PublicEndpoint: http://localhost:9000
+  Storage__Bucket: ${Storage__Bucket:-coffeeshop-invoices}
+  Storage__AccessKey: ${MINIO_USER}
+  Storage__SecretKey: ${MINIO_PASSWORD}
+  Storage__CreateBucketIfMissing: "false"
+  Pricing__DefaultCurrency: ${Pricing__DefaultCurrency:-MXN}
+  Pricing__AllowedCurrencies: ${Pricing__AllowedCurrencies:-MXN,USD}
+  Inventory__LowStockG: ${Inventory__LowStockG:-2000}
+  Inventory__CriticalStockG: ${Inventory__CriticalStockG:-500}
+
+x-after-init: &after-init
+  migrate:
+    condition: service_completed_successfully
+  minio-init:
+    condition: service_completed_successfully
+
 services:
-  sqlserver:
+  # SQL Server needs about 2 GB of memory; give Docker Desktop at least that much.
+  db:
     image: mcr.microsoft.com/mssql/server:2022-latest
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env}
+      # Read by sqlcmd in the healthcheck, so the password never appears on a command line.
+      SQLCMDPASSWORD: ${MSSQL_SA_PASSWORD}
     ports:
+      # Only for scripts/dev, which runs the API on the host.
       - "127.0.0.1:1433:1433"
     volumes:
       - sqlserver-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -Q 'SELECT 1' -b -o /dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+    restart: unless-stopped
 
   # Docker Hub and Quay no longer serve MinIO images; Chainguard's maintained build is pinned by digest.
   minio:
-    image: cgr.dev/chainguard/minio@sha256:bd92a45b821c0d85772c607ed7b49693efe78b3ffffae301b5d1b0981660de22
+    image: &minio-image cgr.dev/chainguard/minio@sha256:bd92a45b821c0d85772c607ed7b49693efe78b3ffffae301b5d1b0981660de22
     command: ["server", "/data", "--console-address", ":9001"]
     environment:
       MINIO_ROOT_USER: ${MINIO_USER:?Set MINIO_USER in .env}
@@ -21,44 +60,101 @@ services:
       - "127.0.0.1:9001:9001"
     volumes:
       - minio-data:/data
+    healthcheck:
+      # The image has bash but no curl, wget or grep.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /minio/health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && read -r status <&3 && [[ $$status == *' 200 '* ]]"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
 
-  # Apply migrations before starting it: see README.
+  # One-shot: creates the private invoice bucket (no policy, so nothing is public) and exits 0.
+  minio-init:
+    image: *minio-image
+    entrypoint: ["bash", "-c", "mc alias set local http://minio:9000 \"$$MINIO_USER\" \"$$MINIO_PASSWORD\" >/dev/null && mc mb --ignore-existing \"local/$$BUCKET\""]
+    environment:
+      MINIO_USER: ${MINIO_USER}
+      MINIO_PASSWORD: ${MINIO_PASSWORD}
+      BUCKET: ${Storage__Bucket:-coffeeshop-invoices}
+    depends_on:
+      minio:
+        condition: service_healthy
+    restart: "no"
+
+  # One-shot: applies the EF migration bundle; everything below waits for it to exit 0.
+  migrate:
+    build:
+      context: .
+      dockerfile: src/Api/Dockerfile
+      target: migrate
+    image: coffeeshop-migrate
+    environment:
+      ConnectionStrings__Default: "Server=db;Database=CoffeeShop;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  # HTTP API without the outbox loop; reachable only through web (/api).
   api:
     build:
       context: .
       dockerfile: src/Api/Dockerfile
-    depends_on:
-      - sqlserver
-      - minio
-    # The startup bucket check fails while MinIO is still booting; restarting retries until it is up.
-    restart: on-failure
+    image: coffeeshop-api
     environment:
-      ASPNETCORE_ENVIRONMENT: Development
-      ConnectionStrings__Default: "Server=sqlserver;Database=CoffeeShop;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
-      Jwt__Key: ${Jwt__Key:?Set Jwt__Key in .env}
-      Jwt__Issuer: ${Jwt__Issuer:-coffeeshop}
-      Jwt__Audience: ${Jwt__Audience:-coffeeshop}
+      <<: *api-env
+      ASPNETCORE_ENVIRONMENT: Production
+      Outbox__Enabled: "false"
+      # Seeded by the api only, so scaled workers never race to create the same user.
       Admin__Email: ${Admin__Email:-}
       Admin__Password: ${Admin__Password:-}
-      Storage__Endpoint: http://minio:9000
-      Storage__PublicEndpoint: http://localhost:9000
-      Storage__Bucket: ${Storage__Bucket:-coffeeshop-invoices}
-      Storage__AccessKey: ${MINIO_USER}
-      Storage__SecretKey: ${MINIO_PASSWORD}
-      Storage__CreateBucketIfMissing: "true"
-    ports:
-      # Direct access for tools and Swagger; the browser app reaches the API through the web service.
-      - "127.0.0.1:8081:8080"
+    depends_on: *after-init
+    read_only: true
+    tmpfs:
+      - /tmp
+    restart: unless-stopped
+
+  # The outbox dispatcher (invoices, notifications): same image, no published port. Scale with --scale worker=N.
+  worker:
+    image: coffeeshop-api
+    environment:
+      <<: *api-env
+      ASPNETCORE_ENVIRONMENT: Production
+      Outbox__Enabled: "true"
+      Outbox__MaxAttempts: ${Outbox__MaxAttempts:-8}
+    depends_on: *after-init
+    read_only: true
+    tmpfs:
+      - /tmp
+    healthcheck:
+      # Liveness only, in plain bash: the image has no curl or wget.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health/live HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && read -r status <&3 && [[ $$status == *' 200 '* ]]"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
 
   # The Angular app on nginx; /api is proxied to the api service (web/nginx.conf).
   web:
     build:
       context: ./web
+    image: coffeeshop-web
     depends_on:
       - api
-    restart: on-failure
     ports:
       - "127.0.0.1:8080:8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    healthcheck:
+      # Checks the API (database and storage readiness) through this container's /api proxy.
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
 
 volumes:
   sqlserver-data:

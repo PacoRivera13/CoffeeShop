@@ -3,6 +3,7 @@ using CoffeeShop.Application.Auth;
 using CoffeeShop.Application.Inventory;
 using CoffeeShop.Application.Orders;
 using CoffeeShop.Domain.Entities;
+using CoffeeShop.Infrastructure.Hosting;
 using CoffeeShop.Infrastructure.Orders;
 using CoffeeShop.Infrastructure.Persistence;
 using CoffeeShop.Infrastructure.Stock;
@@ -16,7 +17,7 @@ using Microsoft.Extensions.Logging;
 namespace CoffeeShop.Infrastructure.Seeding;
 
 /// <summary>
-/// Opt-in demo data for local development (Seed:Demo=true). Everything goes through the domain entities and the
+/// Opt-in demo data (Seed:Demo=true) for Development and the Demo environment. Everything goes through the domain entities and the
 /// application services, so stock matches the movement ledger and every order has its outbox messages.
 /// </summary>
 public static class DemoSeeder
@@ -41,12 +42,12 @@ public static class DemoSeeder
 
     public static bool IsEnabled(IConfiguration configuration) => configuration.GetValue<bool>(FlagKey);
 
-    /// <summary>Throws when the demo seed is requested outside Development.</summary>
+    /// <summary>Throws when the demo seed is requested outside Development and Demo.</summary>
     public static void EnsureAllowed(IConfiguration configuration, IHostEnvironment environment)
     {
-        if (IsEnabled(configuration) && !environment.IsDevelopment())
+        if (IsEnabled(configuration) && !(environment.IsDevelopment() || environment.IsDemo()))
             throw new InvalidOperationException(
-                $"Seed__Demo=true is only allowed when ASPNETCORE_ENVIRONMENT=Development (current: {environment.EnvironmentName}). " +
+                $"Seed__Demo=true is only allowed when ASPNETCORE_ENVIRONMENT is Development or Demo (current: {environment.EnvironmentName}). " +
                 "Remove Seed__Demo to start in this environment.");
     }
 

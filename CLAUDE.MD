@@ -36,7 +36,9 @@ Order.idempotency_key: same Idempotency-Key from the same customer -> original o
 - Download URLs are presigned and short-lived (5 minutes) and are signed for the public endpoint; API responses never expose the bucket, storage key fields or the internal storage endpoint.
 - Every "now" comes from the injected TimeProvider (a test fails on DateTime/DateTimeOffset.Now|UtcNow in src). Dev__ClockOffsetDays shifts it in Development only (startup fails elsewhere); JWT issuing, presigned URLs and log timestamps use the keyed real clock (Clocks.Real).
 - Every request gets an X-Correlation-Id (echoed when safe, otherwise generated) that scopes all its log lines; /health never exposes configuration.
-- Demo seed is opt-in (Seed__Demo=true) and Development-only: any other environment fails startup. It writes through the domain entities and application services (restocks, real order flow), is idempotent (skips when "Chiapas Altura" exists) and never replaces test data: the migration seed and test fixtures stay separate.
+- Demo seed is opt-in (Seed__Demo=true) and allowed only in Development or Demo: any other environment fails startup. It writes through the domain entities and application services (restocks, real order flow), is idempotent (skips when "Chiapas Altura" exists) and never replaces test data: the migration seed and test fixtures stay separate.
+- The Demo environment is production-like (no Swagger, developer pages or dev clock) with the demo seed allowed; docker-compose.demo.yml runs the api in it.
+- The outbox worker runs as a separate compose service (same image, Outbox__Enabled=true; the api runs with it false) and can be scaled.
 - Container images run as non-root (API and migrate `$APP_UID`, web uid 101).
 - Migrations outside Development are applied only through the migration bundle (the `migrate` image); the API never migrates (a test fails on Migrate/EnsureCreated calls in src).
 - No secrets in images, build args or logs; configuration arrives at run time.

@@ -1,0 +1,12 @@
+# Demo data on the production-like stack:
+#   docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d --build
+# The api runs in the Demo environment (production-like, but the demo seed may run); the worker is unchanged.
+services:
+  api:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Demo
+      Seed__Demo: "true"
+      Seed__CustomerEmail: ${Seed__CustomerEmail:?Set Seed__CustomerEmail in .env}
+      Seed__CustomerPassword: ${Seed__CustomerPassword:?Set Seed__CustomerPassword in .env}
+      Admin__Email: ${Admin__Email:?Set Admin__Email in .env}
+      Admin__Password: ${Admin__Password:?Set Admin__Password in .env}

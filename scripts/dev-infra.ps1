@@ -40,7 +40,7 @@ if (-not ($secrets -match '^Jwt:Key = ')) {
     Invoke-Native dotnet @('user-secrets', 'set', 'Jwt:Key', [Convert]::ToBase64String($bytes), '--project', 'src/Api') | Out-Null
 }
 
-Invoke-Native docker @('compose', 'up', '-d', 'sqlserver', 'minio')
+Invoke-Native docker @('compose', 'up', '-d', 'db', 'minio')
 
 function Wait-Ready([string] $Name, [scriptblock] $Probe) {
     for ($i = 0; $i -lt 60; $i++) {
@@ -50,7 +50,7 @@ function Wait-Ready([string] $Name, [scriptblock] $Probe) {
     throw "$Name did not become ready within 120 s."
 }
 Wait-Ready 'SQL Server' {
-    & docker compose exec -T sqlserver /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P $env:MSSQL_SA_PASSWORD -Q 'SELECT 1' *> $null
+    & docker compose exec -T db /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P $env:MSSQL_SA_PASSWORD -Q 'SELECT 1' *> $null
     $LASTEXITCODE -eq 0
 }
 Wait-Ready 'MinIO' {

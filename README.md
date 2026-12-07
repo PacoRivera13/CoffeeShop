@@ -61,9 +61,22 @@ Open http://localhost:4200. The script prints the URLs and the demo sign-ins.
 
 **Demo credentials** are never hardcoded: the Admin user comes from `Admin__Email` / `Admin__Password` and the demo
 customer from `Seed__CustomerEmail` / `Seed__CustomerPassword`, all read from your `.env` (copied from
-[.env.example](.env.example)). The demo seed runs only in Development (`Seed__Demo=true`, set by `scripts/dev`).
+[.env.example](.env.example)). The demo seed runs only in Development (`Seed__Demo=true`, set by `scripts/dev`) or Demo.
 
-Other ways to run it (everything in Docker, IDE debugging, user-secrets) and every setting are in
+## Docker stack
+
+```bash
+docker compose up -d --build                                                  # production-like, no demo data
+docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d --build # Demo environment with demo data
+scripts/smoke.sh                                                              # or scripts/smoke.ps1, against the demo stack
+docker compose down                                                           # keeps data; add -v to wipe it
+```
+
+Migrations run once (`migrate`) before the API and the outbox `worker` start (`--scale worker=2` works). Ports: web app
+http://localhost:8080 (the API only through `/api`), MinIO 9000 for invoice downloads and its console 9001; SQL Server
+on 1433 for `scripts/dev`. Set `Jwt__Key` in `.env` first; SQL Server needs about 2 GB of memory.
+
+Other ways to run it (IDE debugging, IDE debugging, user-secrets) and every setting are in
 [docs/development.md](docs/development.md).
 
 ## Tests

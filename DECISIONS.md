@@ -139,3 +139,12 @@
 - 7a: the web image keeps resolving http://api:8080 through Docker's DNS (127.0.0.11); another orchestrator needs its own resolver.
 - 7a: CSP specs are a separate Playwright project (e2e:container) because ng serve sends no CSP and skipped tests are forbidden.
 - 7a: e2e:full sends its USD price with the current instant (rewriting the form's date), so it also passes on a database migrated the same day.
+- 7b: the Demo environment (AppEnvironments.Demo) differs from Production only in allowing Seed__Demo; Dev__ClockOffsetDays stays Development-only.
+- 7b: only the api gets Admin__* (and, in the demo override, Seed__*): every process seeds at startup, so scaled workers would race to create the same user.
+- 7b: minio-init uses the MinIO image itself (it ships mc and bash), so no client image is pulled; the bucket gets no policy, so it stays private.
+- 7b: the MinIO and worker healthchecks speak HTTP/1.1 over bash /dev/tcp (no curl, wget or grep in those images); the API is checked by web's wget of /api/health.
+- 7b: compose keeps the db port on 127.0.0.1:1433 because scripts/dev runs the API on the host against it; the volume keeps the name sqlserver-data.
+- 7b: Outbox__MaxAttempts is 8 in compose (about 4 min of backoff) so a short MinIO outage still ends with the invoice.
+- 7b: read_only works for api, worker and web with only /tmp as tmpfs; ASP.NET then keeps its DataProtection keys in memory, which is harmless because nothing the app protects outlives a process (JWTs are HMAC-signed with Jwt__Key).
+- 7b: smoke checks the 6 demo products by name, since the catalogue also lists the 3 migration-seed products (9 in total; see known-issues.md).
+- 7b: EF Core logs at Warning in every environment (appsettings.json), so production-like logs carry no SQL text.
