@@ -5,6 +5,12 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # Microsoft packages follow the .NET major (EF Core 11 needs net11); they move with the LTS migration.
+      - dependency-name: Microsoft.*
+        update-types: ["version-update:semver-major"]
+      - dependency-name: dotnet-ef
+        update-types: ["version-update:semver-major"]
     groups:
       nuget:
         patterns: ["*"]
@@ -13,6 +19,10 @@ updates:
     directory: /web
     schedule:
       interval: weekly
+    ignore:
+      # Angular pins the TypeScript range it supports; TypeScript moves with Angular upgrades, by hand.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     groups:
       npm:
         patterns: ["*"]
@@ -23,6 +33,10 @@ updates:
       - /web
     schedule:
       interval: weekly
+    ignore:
+      # .NET stays on the LTS line the projects target (net10.0); a new major is a deliberate migration.
+      - dependency-name: dotnet/*
+        update-types: ["version-update:semver-major"]
     groups:
       docker:
         patterns: ["*"]

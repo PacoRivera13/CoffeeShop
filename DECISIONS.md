@@ -154,3 +154,4 @@
 - 7c: Playwright also writes the HTML report when CI is set, so failed runs upload it.
 - 7c: web runs on nginx-unprivileged 1.31.1 (mainline) with apk upgrade: 1.30.6 had fixable CRITICAL nginx CVEs with no 1.30.7 image, and brotli needed the Alpine fix (+25 MB).
 - 7c: CI's backend job starts a throwaway SQL Server so the Infrastructure SQL Server tests run on Linux instead of being skipped.
+- 7c: Dependabot ignores .NET majors (images, Microsoft.* packages, dotnet-ef) and TypeScript minor/major: both move with deliberate .NET LTS and Angular upgrades.
