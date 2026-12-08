@@ -125,7 +125,7 @@ The run writes real data: a price for tomorrow, a restock, an order, and a USD p
 
 CI (`.github/workflows/ci.yml`) runs the same commands in four jobs: backend, frontend, e2e, then images-and-stack.
 That last job builds the images without pushing, scans them with Trivy, and starts the demo stack with a throwaway `.env`
-generated in the job. It then runs `scripts/smoke.sh`. Failure artifacts are on the run page. Dependabot
+generated in the job. It then runs `scripts/smoke.sh` and `npm run e2e:container`. Failure artifacts are on the run page. Dependabot
 (`.github/dependabot.yml`) opens one grouped PR per ecosystem each week.
 
 After an API change, regenerate the contract with `UPDATE_OPENAPI=1 dotnet test --filter Committed_document` and the

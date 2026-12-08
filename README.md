@@ -101,7 +101,7 @@ Manual checks before a release: [docs/manual-test-plan.md](docs/manual-test-plan
 - **backend**: the solution builds with warnings as errors and every .NET test passes (Testcontainers SQL Server and MinIO).
 - **frontend**: every component has a spec, Vitest passes in Chromium, and the production build fits the bundle budgets.
 - **e2e**: every routed page passes Playwright on desktop and mobile with the API mocked.
-- **images-and-stack**: the three images build, carry no fixable CRITICAL vulnerability (Trivy), and the demo stack passes `scripts/smoke.sh`.
+- **images-and-stack**: the three images build, carry no fixable CRITICAL vulnerability (Trivy), the demo stack passes `scripts/smoke.sh`, and the web image passes `e2e:container` (CSP).
 - On failure, test results, Playwright reports and compose logs are under **Artifacts** on the run page (or `gh run download <run-id>`).
 
 ## Documentation

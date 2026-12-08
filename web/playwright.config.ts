@@ -24,6 +24,8 @@ export default defineConfig({
           name: 'full',
           testDir: './e2e/full',
           grep: /@full/,
+          // The flow writes data (prices, stock, an order), so a retry would run against a changed stack.
+          retries: 0,
           use: { ...devices['Desktop Chrome'], baseURL: process.env['E2E_BASE_URL'] ?? 'http://localhost:8080' },
         },
       ]

@@ -264,6 +264,10 @@ jobs:
         run: docker compose up -d --no-build --wait --wait-timeout 600
       - name: Smoke
         run: scripts/smoke.sh
+      # CSP, security headers and caching against the built web image (CLAUDE.md: e2e:container must pass).
+      - name: Container checks
+        run: npm run e2e:container
+        working-directory: web
 
       - name: Collect compose logs
         if: failure()
