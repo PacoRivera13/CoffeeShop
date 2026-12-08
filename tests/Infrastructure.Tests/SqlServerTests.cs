@@ -79,17 +79,25 @@ public class SqlServerTests(SqlServerFixture fixture) : IClassFixture<SqlServerF
     {
         using var scope = fixture.CreateScope();
         var store = scope.ServiceProvider.GetRequiredService<ICatalogReadStore>();
+        // The migration converts at the moment it runs (the fixture's fresh database), so the expectations are
+        // derived from the EUR rows instead of fixed dates: the test holds on any run date.
         var now = DateTimeOffset.UtcNow;
-        var afterScheduledChange = new DateTimeOffset(2027, 1, 2, 0, 0, 0, TimeSpan.Zero);
+        var all = await store.GetPricesAsync(1, new DateTimeOffset(2100, 1, 1, 0, 0, 0, TimeSpan.Zero), CancellationToken.None);
+        var eur = all.Where(p => p.Currency == "EUR").ToList();
 
-        var current = PriceResolver.Resolve(await store.GetPricesAsync(1, now, CancellationToken.None), now);
-        var scheduled = PriceResolver.Resolve(
-            await store.GetPricesAsync(1, afterScheduledChange, CancellationToken.None), afterScheduledChange);
+        // The EUR price in force when the migration ran becomes MXN at 1 EUR = 20 MXN (14 EUR until 2027, then 15 EUR).
+        var current = PriceResolver.Resolve(all, now);
+        Assert.Equal(("MXN", PriceResolver.Resolve(eur, now).Amount * 20), (current.Currency, current.Amount));
+
+        // Every EUR change still scheduled has an MXN twin, so the SKU never switches back to EUR.
+        foreach (var scheduled in eur.Where(p => p.EffectiveFrom > now))
+        {
+            var after = PriceResolver.Resolve(all, scheduled.EffectiveFrom.AddTicks(1));
+            Assert.Equal(("MXN", scheduled.Amount * 20), (after.Currency, after.Amount));
+        }
+
+        // The EUR history before the migration is untouched.
         var history = PriceResolver.Resolve(await store.GetPricesAsync(1, Jun, CancellationToken.None), Jun);
-
-        // 14 EUR and 15 EUR at 1 EUR = 20 MXN; the EUR history before the migration is untouched.
-        Assert.Equal(("MXN", 280.00m), (current.Currency, current.Amount));
-        Assert.Equal(("MXN", 300.00m), (scheduled.Currency, scheduled.Amount));
         Assert.Equal(("EUR", 14.00m), (history.Currency, history.Amount));
     }
 
