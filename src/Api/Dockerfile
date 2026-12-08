@@ -2,7 +2,7 @@
 #   docker build -f src/Api/Dockerfile -t coffeeshop-api .
 #   docker build -f src/Api/Dockerfile --target migrate -t coffeeshop-migrate .
 # The SDK stages run on the build machine's platform and cross-target the image's one (TARGETARCH).
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS restore
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:11.0 AS restore
 ARG TARGETARCH
 WORKDIR /src
 
@@ -31,7 +31,7 @@ RUN dotnet ef migrations bundle -p src/Infrastructure -s src/Api --configuration
       --self-contained -r "$(cat /rid)" -o /bundle/efbundle
 
 # Applies the migrations. The connection string comes at run time: ConnectionStrings__Default or --connection.
-FROM mcr.microsoft.com/dotnet/runtime-deps:10.0 AS migrate
+FROM mcr.microsoft.com/dotnet/runtime-deps:11.0 AS migrate
 ARG VERSION=dev
 ARG REVISION=unknown
 ARG CREATED=unknown
@@ -46,7 +46,7 @@ COPY --from=bundle /bundle/efbundle .
 USER $APP_UID
 ENTRYPOINT ["/app/efbundle"]
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS runtime
 ARG VERSION=dev
 ARG REVISION=unknown
 ARG CREATED=unknown
