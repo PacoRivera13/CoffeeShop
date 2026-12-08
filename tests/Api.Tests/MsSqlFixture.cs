@@ -7,7 +7,8 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
-using Testcontainers.Minio;
+using DotNet.Testcontainers.Builders;
+using DotNet.Testcontainers.Containers;
 using Testcontainers.MsSql;
 
 namespace CoffeeShop.Api.Tests;
@@ -26,7 +27,9 @@ public sealed class MsSqlFixture : IAsyncLifetime
     public const string InvoiceBucket = "coffeeshop-invoices";
 
     private readonly MsSqlContainer _container = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
-    private readonly MinioContainer _minio = new MinioBuilder(MinioImage).Build();
+    // A generic container: the Testcontainers.Minio module stopped at 4.15 and breaks with newer Testcontainers cores.
+    private const int MinioPort = 9000;
+    private readonly IContainer _minio;
 
     private const string CustomerPassword = "Str0ng!Passw0rd";
 
@@ -40,10 +43,20 @@ public sealed class MsSqlFixture : IAsyncLifetime
 
     private Task<WebApplicationFactory<Program>>? _demoFactory;
 
-    public string MinioEndpoint => _minio.GetConnectionString();
-    public string PublicMinioEndpoint => new UriBuilder(_minio.GetConnectionString()) { Host = "localhost" }.Uri.ToString();
-    public string MinioAccessKey => _minio.GetAccessKey();
-    public string MinioSecretKey => _minio.GetSecretKey();
+    public MsSqlFixture() =>
+        _minio = new ContainerBuilder(MinioImage)
+            .WithCommand("server", "/data")
+            .WithEnvironment("MINIO_ROOT_USER", MinioAccessKey)
+            .WithEnvironment("MINIO_ROOT_PASSWORD", MinioSecretKey)
+            .WithPortBinding(MinioPort, assignRandomHostPort: true)
+            .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
+                request.ForPort(MinioPort).ForPath("/minio/health/ready")))
+            .Build();
+
+    public string MinioEndpoint => new UriBuilder(Uri.UriSchemeHttp, _minio.Hostname, _minio.GetMappedPublicPort(MinioPort)).ToString();
+    public string PublicMinioEndpoint => new UriBuilder(MinioEndpoint) { Host = "localhost" }.Uri.ToString();
+    public string MinioAccessKey { get; } = $"minio{Guid.NewGuid():N}"[..20];
+    public string MinioSecretKey { get; } = Guid.NewGuid().ToString("N");
 
     /// <summary>A dedicated database: the container's default is master, where READ_COMMITTED_SNAPSHOT cannot be enabled.</summary>
     private string ConnectionString => ConnectionStringFor("CoffeeShopTests");
@@ -107,12 +120,12 @@ public sealed class MsSqlFixture : IAsyncLifetime
         new TestApiFactory().WithWebHostBuilder(host =>
         {
             host.UseSetting("ConnectionStrings:Default", ConnectionString);
-            host.UseSetting("Storage:Endpoint", _minio.GetConnectionString());
+            host.UseSetting("Storage:Endpoint", MinioEndpoint);
             // Same server under another host name, so tests can tell public URLs from the internal endpoint.
             host.UseSetting("Storage:PublicEndpoint", PublicMinioEndpoint);
             host.UseSetting("Storage:Bucket", InvoiceBucket);
-            host.UseSetting("Storage:AccessKey", _minio.GetAccessKey());
-            host.UseSetting("Storage:SecretKey", _minio.GetSecretKey());
+            host.UseSetting("Storage:AccessKey", MinioAccessKey);
+            host.UseSetting("Storage:SecretKey", MinioSecretKey);
             host.UseSetting("Storage:CreateBucketIfMissing", "true");
             host.ConfigureTestServices(OutboxTestDoubles.Register);
             foreach (var (key, value) in settings)
