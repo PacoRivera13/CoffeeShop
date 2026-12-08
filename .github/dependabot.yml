@@ -6,8 +6,12 @@ updates:
     schedule:
       interval: weekly
     ignore:
-      # Microsoft packages follow the .NET major (EF Core 11 needs net11); they move with the LTS migration.
-      - dependency-name: Microsoft.*
+      # ASP.NET Core, EF Core and Extensions follow the .NET major (EF Core 11 needs net11); they move with the LTS migration.
+      - dependency-name: Microsoft.AspNetCore.*
+        update-types: ["version-update:semver-major"]
+      - dependency-name: Microsoft.EntityFrameworkCore*
+        update-types: ["version-update:semver-major"]
+      - dependency-name: Microsoft.Extensions.*
         update-types: ["version-update:semver-major"]
       - dependency-name: dotnet-ef
         update-types: ["version-update:semver-major"]
