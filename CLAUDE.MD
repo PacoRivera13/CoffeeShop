@@ -42,6 +42,9 @@ Order.idempotency_key: same Idempotency-Key from the same customer -> original o
 - Container images run as non-root (API and migrate `$APP_UID`, web uid 101).
 - Migrations outside Development are applied only through the migration bundle (the `migrate` image); the API never migrates (a test fails on Migrate/EnsureCreated calls in src).
 - No secrets in images, build args or logs; configuration arrives at run time.
+- CI (`.github/workflows/ci.yml`) never publishes images or deploys; permissions are least-privilege (`contents: read`).
+- Actions are pinned: GitHub-owned ones to a major tag, every other one to a full commit SHA with a version comment.
+- Secrets in CI are throwaway values generated in the job, never repository secrets.
 - The Content-Security-Policy (`web/security-headers.conf`) stays enabled; every relaxation is logged in DECISIONS.md and `npm run e2e:container` must pass.
 - Every web component has a colocated Vitest browser spec (`<name>.component.spec.ts`, real Chromium).
 - Every routed page has a Playwright spec (`web/e2e/pages/<page>.spec.ts`) with the API mocked, run on the desktop and mobile projects.

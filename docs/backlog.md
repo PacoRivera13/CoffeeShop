@@ -32,3 +32,12 @@ numbers already go through pipes or `Intl`, so adding languages stays a mechanic
 - Login lockout and rate limiting; refresh tokens.
 - Retention job for processed outbox messages and inbox markers.
 - Retry on deadlocks for every write path (EF execution strategy).
+
+## Deferred: packaging and release
+
+- Publish images to a registry, with a tagging scheme (version, commit SHA).
+- Promote the same image between environments (staging, production) instead of rebuilding.
+- Branch protection on main with the CI jobs as required checks.
+- SBOM and build provenance attestations, and image signing.
+- Tune Dependabot grouping (e.g. separate major updates, group by framework) once its PR volume is known.
+- AWS deployment: infrastructure as code, a deploy pipeline, and monitoring and alerting.

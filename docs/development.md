@@ -123,6 +123,11 @@ E2E_BASE_URL=http://localhost:4200 E2E_ADMIN_EMAIL=<Admin__Email> E2E_ADMIN_PASS
 The run writes real data: a price for tomorrow, a restock, an order, and a USD price on the Mandheling 500 g SKU
 (prices are insert-only, so that SKU stays in USD until the next reset).
 
+CI (`.github/workflows/ci.yml`) runs the same commands in four jobs: backend, frontend, e2e, then images-and-stack.
+That last job builds the images without pushing, scans them with Trivy, and starts the demo stack with a throwaway `.env`
+generated in the job. It then runs `scripts/smoke.sh`. Failure artifacts are on the run page. Dependabot
+(`.github/dependabot.yml`) opens one grouped PR per ecosystem each week.
+
 After an API change, regenerate the contract with `UPDATE_OPENAPI=1 dotnet test --filter Committed_document` and the
 client with `npm run gen:api`.
 

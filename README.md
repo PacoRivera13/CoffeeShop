@@ -1,5 +1,7 @@
 # CoffeeShop · Roastery
 
+[![CI](https://github.com/PacoRivera13/CoffeeShop/actions/workflows/ci.yml/badge.svg)](https://github.com/PacoRivera13/CoffeeShop/actions/workflows/ci.yml)
+
 A specialty coffee shop built as a .NET + Angular baseline. "Roastery" is the storefront: customers browse
 single-origin coffees, buy by the bag and download invoices; admins schedule prices and manage stock in grams.
 It is a demo store: products, prices and promises are fictional.
@@ -92,6 +94,15 @@ npm run e2e:full                   # purchase flow against a running stack (see 
 ```
 
 Manual checks before a release: [docs/manual-test-plan.md](docs/manual-test-plan.md).
+
+## CI
+
+[.github/workflows/ci.yml](.github/workflows/ci.yml) runs on every pull request and push to main; it never publishes images or deploys.
+- **backend**: the solution builds with warnings as errors and every .NET test passes (Testcontainers SQL Server and MinIO).
+- **frontend**: every component has a spec, Vitest passes in Chromium, and the production build fits the bundle budgets.
+- **e2e**: every routed page passes Playwright on desktop and mobile with the API mocked.
+- **images-and-stack**: the three images build, carry no fixable CRITICAL vulnerability (Trivy), and the demo stack passes `scripts/smoke.sh`.
+- On failure, test results, Playwright reports and compose logs are under **Artifacts** on the run page (or `gh run download <run-id>`).
 
 ## Documentation
 

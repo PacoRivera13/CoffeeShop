@@ -148,3 +148,9 @@
 - 7b: read_only works for api, worker and web with only /tmp as tmpfs; ASP.NET then keeps its DataProtection keys in memory, which is harmless because nothing the app protects outlives a process (JWTs are HMAC-signed with Jwt__Key).
 - 7b: smoke checks the 6 demo products by name, since the catalogue also lists the 3 migration-seed products (9 in total; see known-issues.md).
 - 7b: EF Core logs at Warning in every environment (appsettings.json), so production-like logs carry no SQL text.
+- 7c: CI keys the NuGet cache on the project files and Directory.Build.props (no lock files); the Playwright cache on web/package-lock.json.
+- 7c: Trivy fails CI only on fixable CRITICAL vulnerabilities; HIGH ones are listed in the log without failing.
+- 7c: GitHub-owned actions use major tags; third-party actions are pinned to verified commit SHAs (immutable releases).
+- 7c: Playwright also writes the HTML report when CI is set, so failed runs upload it.
+- 7c: web runs on nginx-unprivileged 1.31.1 (mainline) with apk upgrade: 1.30.6 had fixable CRITICAL nginx CVEs with no 1.30.7 image, and brotli needed the Alpine fix (+25 MB).
+- 7c: CI's backend job starts a throwaway SQL Server so the Infrastructure SQL Server tests run on Linux instead of being skipped.
