@@ -1,0 +1,135 @@
+<!--
+  Deal (design-taste-frontend): kind product (coffee beans sold online) · hero film-frame with a photograph (no film, so
+  no play control) · palette espresso and caramel as an M3 theme (clay-pine was dealt; replaced, see DECISIONS.md) · type kept Fraunces/Inter (CLAUDE.md) · moment word-highlight ·
+  close close-type · footer footer-dark · rhythm brand-band · buttons block · mark BrandMark (CLAUDE.md).
+-->
+<app-landing-hero />
+
+<section id="origins" class="band split" aria-labelledby="origins-title">
+  <div class="split-text">
+    <h2 id="origins-title">Coffee origins in stock</h2>
+    <p class="section-lead">Each coffee comes from one region, named in the shop with its country and roast level.</p>
+    @if (products.isLoading()) {
+      <div class="loading"><mat-spinner diameter="32" aria-label="Loading the origins" /></div>
+    } @else if (products.error()) {
+      <p class="note" data-testid="origins-error">
+        <mat-icon aria-hidden="true">cloud_off</mat-icon>
+        <span>The origins could not load right now. The shop lists the same coffees.</span>
+      </p>
+    } @else {
+      <ul class="origins" aria-label="Origins" data-testid="origins">
+        @for (product of origins(); track product.id) {
+          <li class="origin">
+            <app-country-flag [code]="product.originCountryCode" [decorative]="true" />
+            <span class="origin-name">{{ product.name }}</span>
+            <span class="origin-meta">{{ product.origin }} · {{ product.roast }} roast</span>
+          </li>
+        } @empty {
+          <li class="origin origin-empty">New origins are on their way to the shop.</li>
+        }
+      </ul>
+    }
+  </div>
+  <div class="split-photos">
+    <div class="frame frame-tall zoom-frame">
+      <img
+        [src]="src(photos.plantation)"
+        [srcset]="srcset(photos.plantation)"
+        sizes="(max-width: 839px) 100vw, 600px"
+        [width]="photos.plantation.width"
+        [height]="photos.plantation.height"
+        [alt]="photos.plantation.alt"
+        loading="lazy"
+        decoding="async"
+      />
+    </div>
+    <div class="frame frame-short zoom-frame">
+      <img
+        [src]="src(photos.greenBeans)"
+        [srcset]="srcset(photos.greenBeans)"
+        sizes="(max-width: 839px) 100vw, 600px"
+        [width]="photos.greenBeans.width"
+        [height]="photos.greenBeans.height"
+        [alt]="photos.greenBeans.alt"
+        loading="lazy"
+        decoding="async"
+      />
+    </div>
+  </div>
+</section>
+
+<section class="band statement" aria-label="How stock is counted" data-moment="word-highlight" data-moment-mounted>
+  <app-word-highlight [text]="statement" accent="grams" />
+</section>
+
+<section id="bags" class="band" aria-labelledby="bags-title">
+  <h2 id="bags-title">Whole bean or ground, in two bag sizes</h2>
+  <p class="section-lead">Every coffee comes in four bags: whole bean or ground, 500 g or 1 kg.</p>
+  <ul class="grind-cards">
+    <li>
+      <a class="grind-card lift" routerLink="/shop">
+        <span class="frame zoom-frame">
+          <img
+            [src]="src(photos.wholeBeans)"
+            [srcset]="srcset(photos.wholeBeans)"
+            sizes="(max-width: 839px) 100vw, 600px"
+            [width]="photos.wholeBeans.width"
+            [height]="photos.wholeBeans.height"
+            [alt]="photos.wholeBeans.alt"
+            loading="lazy"
+            decoding="async"
+          />
+        </span>
+        <span class="card-body">
+          <span class="card-title">Grind the beans at home</span>
+          <span class="card-text">Whole bean bags suit a burr grinder and keep their aroma longer once opened.</span>
+        </span>
+      </a>
+    </li>
+    <li>
+      <a class="grind-card lift" routerLink="/shop">
+        <span class="frame zoom-frame">
+          <img
+            [src]="src(photos.ground)"
+            [srcset]="srcset(photos.ground)"
+            sizes="(max-width: 839px) 100vw, 600px"
+            [width]="photos.ground.width"
+            [height]="photos.ground.height"
+            [alt]="photos.ground.alt"
+            loading="lazy"
+            decoding="async"
+          />
+        </span>
+        <span class="card-body">
+          <span class="card-title">Brew straight from the bag</span>
+          <span class="card-text">Ground bags are ready for a paper filter, a moka pot or a French press.</span>
+        </span>
+      </a>
+    </li>
+  </ul>
+</section>
+
+<app-price-band />
+
+<section class="band close" aria-labelledby="close-title" data-testid="landing-close">
+  <div class="close-inner">
+    <h2 id="close-title">Coffee beans, ready to order</h2>
+    <p class="section-lead">Browse the shelf without an account, and sign in when you want a cart.</p>
+    <a mat-flat-button class="close-action on-inverse" routerLink="/shop">
+      Order coffee beans
+      <mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon>
+    </a>
+    <details class="credits" data-testid="photo-credits">
+      <summary>Photographs via Wikimedia Commons</summary>
+      <ul>
+        @for (photo of credits; track trackPhoto(photo)) {
+          <li>
+            <a [href]="photo.page" rel="noopener" target="_blank">{{ photo.alt }}</a>
+            by {{ photo.author }},
+            <a [href]="photo.licenceUrl" rel="noopener license" target="_blank">{{ photo.licence }}</a>
+          </li>
+        }
+      </ul>
+    </details>
+  </div>
+</section>

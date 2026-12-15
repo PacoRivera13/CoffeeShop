@@ -14,7 +14,7 @@ test.describe('Login page', () => {
     await page.getByLabel('Password').fill(customer.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
 
-    await expect(page).toHaveURL('/');
+    await expect(page).toHaveURL('/shop');
     await expect(page.getByRole('heading', { level: 1, name: 'Shop' })).toBeVisible();
   });
 

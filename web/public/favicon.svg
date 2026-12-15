@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
   <style>
-    .bean { fill: #6f4e37; }
+    .bean { fill: #603f2f; }
     .crease, .steam { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .crease { stroke: #ffffff; }
     .steam { stroke: #c8873a; }
     @media (prefers-color-scheme: dark) {
-      .bean { fill: #eabda0; }
-      .crease { stroke: #452a16; }
+      .bean { fill: #dcb48f; }
+      .crease { stroke: #47291a; }
       .steam { stroke: #ffb86a; }
     }
   </style>

@@ -6,6 +6,12 @@ A specialty coffee shop built as a .NET + Angular baseline. "Roastery" is the st
 single-origin coffees, buy by the bag and download invoices; admins schedule prices and manage stock in grams.
 It is a demo store: products, prices and promises are fictional.
 
+![The Roastery landing page: single-origin coffee beans, by the bag](docs/images/landing-desktop.png)
+
+| Phone | Shop, dark theme |
+|---|---|
+| <img src="docs/images/landing-mobile.png" alt="The landing page on a phone" width="260"> | <img src="docs/images/shop-mobile-dark.png" alt="The shop on a phone in the dark theme" width="260"> |
+
 ## Features
 
 - **Effective-price catalogue:** prices are insert-only rows with an `effective_from`; the current price is the latest one in force. Scheduled prices take over on their own. Currencies come from an allowed list, with no conversion.
@@ -13,7 +19,7 @@ It is a demo store: products, prices and promises are fictional.
 - **Gram-based inventory:** stock per product in grams, reserved per order line (`size_g × qty`) in the same transaction, with an append-only ledger, stock statuses (Healthy, Low, Critical, Out of stock) and KPIs.
 - **Transactional outbox:** events are written with the state change and delivered at least once to idempotent handlers.
 - **Invoices:** PDF receipts generated after payment, stored in MinIO (S3-compatible), downloaded through short-lived presigned URLs.
-- **Brand and design system:** Angular Material 3 with theme tokens, light and dark, mobile-first, the Roastery brand mark, icon + text navigation, SVG origin flags and a quality promise.
+- **Brand and design system:** a photo-led landing page, an Angular Material 3 theme (espresso and caramel on warm stone, light and dark) driven only by tokens, mobile-first, the Roastery brand mark, icon + text navigation, SVG origin flags and a [brand kit](docs/brand/README.md).
 
 ## Architecture
 
@@ -111,6 +117,7 @@ Manual checks before a release: [docs/manual-test-plan.md](docs/manual-test-plan
 | [docs/architecture.md](docs/architecture.md) | Diagrams, API overview, key rules, milestones |
 | [docs/development.md](docs/development.md) | Running locally, Docker, debugging, configuration, test details, project layout |
 | [docs/manual-test-plan.md](docs/manual-test-plan.md) | Manual test plan for the customer and admin flows |
+| [docs/brand/README.md](docs/brand/README.md) | Brand kit: logo, colors, type, voice, photography ([visual sheet](docs/brand/brand-sheet.html)) |
 | [docs/known-issues.md](docs/known-issues.md) | Known issues and deliberate deferrals |
 | [docs/backlog.md](docs/backlog.md) | Future features and deferred UI enhancements |
 | [DECISIONS.md](DECISIONS.md) | Design decisions and trade-offs, one line each |

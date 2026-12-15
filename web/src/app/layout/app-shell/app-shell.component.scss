@@ -109,6 +109,8 @@
 }
 
 .page {
+  // Landing bands bleed to the viewport edges; clip keeps the scrollbar width from adding a sideways scroll.
+  overflow-x: clip;
   display: flex;
   flex-direction: column;
   min-height: 100vh;
@@ -120,10 +122,12 @@
 }
 
 .footer {
-  padding: 16px;
+  padding: 24px 16px;
   text-align: center;
   font: var(--mat-sys-body-small);
-  color: var(--mat-sys-on-surface-variant);
+  // Dark in both schemes: the inverse ground in light, the lowest container in dark (where inverse is light).
+  background: light-dark(var(--mat-sys-inverse-surface), var(--mat-sys-surface-container-lowest));
+  color: light-dark(var(--mat-sys-inverse-on-surface), var(--mat-sys-on-surface));
   border-top: 1px solid var(--mat-sys-outline-variant);
 
   p {

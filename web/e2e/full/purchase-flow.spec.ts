@@ -93,7 +93,7 @@ test('a customer buys coffee priced and stocked by an admin, and downloads the i
   });
 
   await test.step('the catalog still shows today\'s price', async () => {
-    await page.goto('/');
+    await page.goto('/shop');
     const card = firstCard();
     await expect(card.getByTestId('product-name')).toHaveText(productName);
     await expect(card.getByTestId('price')).toHaveText(todayPrice);
@@ -161,7 +161,7 @@ test('a customer buys coffee priced and stocked by an admin, and downloads the i
     // en-US shows USD as "$" and MXN as "MX$".
     await expect(current.getByTestId('price')).toHaveText(/^\$[\d,]+\.\d{2}$/);
 
-    await page.goto('/');
+    await page.goto('/shop');
     const card = page.getByRole('article', { name: 'Mandheling', exact: true });
     await expect(card.getByTestId('price')).toHaveText(/^\$[\d,]+\.\d{2}$/);
     await signOut(page);
@@ -170,7 +170,7 @@ test('a customer buys coffee priced and stocked by an admin, and downloads the i
   await signIn(page, customer.email, customer.password);
 
   await test.step('the customer orders and pays', async () => {
-    await page.goto('/');
+    await page.goto('/shop');
     const card = firstCard();
     await expect(card.getByTestId('product-name')).toHaveText(productName);
     await expect(card.getByTestId('price')).toHaveText(todayPrice);

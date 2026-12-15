@@ -62,7 +62,7 @@ test.describe('App shell', () => {
     await signInAs(page, 'Admin');
     await mockCatalog(page);
     await mockApi(page, 'GET', '/skus/11/prices', 200, priceHistory);
-    await page.goto('/');
+    await page.goto('/shop');
     await expect(page.getByRole('heading', { level: 1, name: 'Shop' })).toBeVisible();
   });
 
@@ -151,7 +151,7 @@ test.describe('App shell', () => {
 test.describe('App shell for guests', () => {
   test('every guest nav item has an icon and text on both layouts', async ({ page }, testInfo) => {
     await mockCatalog(page);
-    await page.goto('/');
+    await page.goto('/shop');
     await expect(page.getByRole('heading', { level: 1, name: 'Shop' })).toBeVisible();
 
     await expectEveryNavItem(page, navAudience(false, false), testInfo.project.name === 'mobile');
@@ -162,7 +162,7 @@ test.describe('App shell for customers', () => {
   test('shows no admin navigation on either layout', async ({ page }, testInfo) => {
     await signInAs(page, 'Customer');
     await mockCatalog(page);
-    await page.goto('/');
+    await page.goto('/shop');
     await expect(page.getByRole('heading', { level: 1, name: 'Shop' })).toBeVisible();
 
     if (testInfo.project.name === 'mobile') {

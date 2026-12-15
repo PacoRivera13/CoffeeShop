@@ -35,7 +35,7 @@ test.describe('Cart page', () => {
     await page.goto('/cart');
 
     await expect(page.getByRole('heading', { name: 'Your cart is empty' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Browse coffee' })).toHaveAttribute('href', '/');
+    await expect(page.getByRole('link', { name: 'Browse coffee' })).toHaveAttribute('href', '/shop');
   });
 
   test('shows the quality promise strip right above the checkout button', async ({ page }) => {

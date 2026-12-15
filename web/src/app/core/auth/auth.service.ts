@@ -36,7 +36,7 @@ export class AuthService {
 
   /** Where a user lands after signing in. */
   homeUrl(): string {
-    return this.isAdmin() ? '/admin' : '/';
+    return this.isAdmin() ? '/admin' : '/shop';
   }
 
   async login(email: string, password: string): Promise<void> {
