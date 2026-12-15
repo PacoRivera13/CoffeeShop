@@ -45,7 +45,7 @@ let nextId = 0;
     SkuPickerComponent,
   ],
   template: `
-    <mat-card appearance="raised" class="card" role="article" data-testid="product-card" [attr.aria-labelledby]="headingId">
+    <mat-card appearance="raised" class="card lift" role="article" data-testid="product-card" [attr.aria-labelledby]="headingId">
       <app-product-image class="image" [name]="product().name" [roast]="product().roast" />
       <mat-card-content class="content">
         <h2 class="name" data-testid="product-name" [id]="headingId">{{ product().name }}</h2>

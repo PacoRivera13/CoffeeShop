@@ -49,3 +49,6 @@ Thumbs.db
 /blob-report/
 /playwright/.cache/
 /.vitest/
+
+# design-taste-frontend skill: deal history and its Chrome profile
+/.taste-skill

@@ -16,6 +16,8 @@ export default defineConfig({
   use: {
     baseURL: 'http://localhost:4200',
     trace: 'on-first-retry',
+    // Evidence for failures only: the HTML report (CI artifact) shows the page as the test left it.
+    screenshot: 'only-on-failure',
   },
   // The full project exists only when E2E_FULL is set, so no other way of running Playwright picks it up.
   projects: isFull

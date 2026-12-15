@@ -14,9 +14,9 @@ import {
 test.describe('Catalog page', () => {
   test('anonymous visitors browse prices and are asked to sign in to buy', async ({ page }) => {
     await mockCatalog(page);
-    await page.goto('/');
+    await page.goto('/shop');
 
-    await expect(page).toHaveURL('/');
+    await expect(page).toHaveURL('/shop');
     await expect(page.getByRole('heading', { level: 1, name: 'Shop' })).toBeVisible();
     const ethiopia = page.getByRole('article', { name: 'Ethiopia Yirgacheffe' });
     await expect(ethiopia.getByTestId('price')).toContainText('300.00');
@@ -25,7 +25,7 @@ test.describe('Catalog page', () => {
 
     await ethiopia.getByRole('link', { name: 'Sign in to buy' }).click();
 
-    await expect(page).toHaveURL(/\/login\?returnUrl=%2F$/);
+    await expect(page).toHaveURL(/\/login\?returnUrl=%2Fshop$/);
     await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
   });
 
@@ -42,7 +42,7 @@ test.describe('Catalog page', () => {
 
     test('lists the products with the price of their first SKU', async ({ page }) => {
       await mockCatalog(page);
-      await page.goto('/');
+      await page.goto('/shop');
 
       await expect(page.getByRole('heading', { level: 1, name: 'Shop' })).toBeVisible();
       const ethiopia = page.getByRole('article', { name: 'Ethiopia Yirgacheffe' });
@@ -57,7 +57,7 @@ test.describe('Catalog page', () => {
         asOfSeen.push(asOf);
         return asOf === '2027-01-01T00:00:00Z' ? 345 : 300;
       });
-      await page.goto('/?asOf=2027-01-01T00:00:00Z');
+      await page.goto('/shop?asOf=2027-01-01T00:00:00Z');
 
       const ethiopia = page.getByRole('article', { name: 'Ethiopia Yirgacheffe' });
       await expect(ethiopia.getByTestId('price')).toContainText('345.00');
@@ -66,7 +66,7 @@ test.describe('Catalog page', () => {
 
     test('choosing another SKU updates the price', async ({ page }) => {
       await mockCatalog(page);
-      await page.goto('/');
+      await page.goto('/shop');
       const ethiopia = page.getByRole('article', { name: 'Ethiopia Yirgacheffe' });
       await expect(ethiopia.getByTestId('price')).toContainText('300.00');
 
@@ -77,7 +77,7 @@ test.describe('Catalog page', () => {
 
     test('a SKU without a price cannot be added', async ({ page }) => {
       await mockCatalog(page, { 11: 300, 12: 560, 13: 310 });
-      await page.goto('/');
+      await page.goto('/shop');
 
       const colombia = page.getByRole('article', { name: 'Colombia Huila' });
       await expect(colombia.getByTestId('price-unavailable')).toBeVisible();
@@ -86,7 +86,7 @@ test.describe('Catalog page', () => {
 
     test('adding to the cart confirms with an undoable snackbar and updates the cart', async ({ page }, testInfo) => {
       await mockCatalog(page);
-      await page.goto('/');
+      await page.goto('/shop');
       const ethiopia = page.getByRole('article', { name: 'Ethiopia Yirgacheffe' });
       await expect(ethiopia.getByTestId('price')).toContainText('300.00');
 
@@ -111,7 +111,7 @@ test.describe('Catalog page', () => {
 
     test('the hero shows the brand and the quality promise', async ({ page }) => {
       await mockCatalog(page);
-      await page.goto('/');
+      await page.goto('/shop');
 
       const hero = page.getByRole('region', { name: 'Shop' });
       await expect(hero.getByRole('img', { name: 'Roastery' })).toBeVisible();
@@ -124,7 +124,7 @@ test.describe('Catalog page', () => {
     test('every demo product shows its SVG origin flag, country name and the quality badge', async ({ page }) => {
       await mockCatalog(page, {}, () => 200);
       await mockApi(page, 'GET', '/products', 200, demoProducts);
-      await page.goto('/');
+      await page.goto('/shop');
 
       const expected: Record<string, [string, string]> = {
         'Chiapas Altura': ['MX', 'Mexico'],
@@ -152,7 +152,7 @@ test.describe('Catalog page', () => {
     test('an item in another currency than the cart is not added', async ({ page }) => {
       await seedCart(page, [{ ...cartLine(21, 1), currency: 'USD' }]);
       await mockCatalog(page);
-      await page.goto('/');
+      await page.goto('/shop');
       const ethiopia = page.getByRole('article', { name: 'Ethiopia Yirgacheffe' });
       await expect(ethiopia.getByTestId('price')).toContainText('300.00');
 
@@ -167,7 +167,7 @@ test.describe('Catalog page', () => {
     test('a SKU already at 50 units is not added again', async ({ page }) => {
       await seedCart(page, [cartLine(11, 50)]);
       await mockCatalog(page);
-      await page.goto('/');
+      await page.goto('/shop');
       const ethiopia = page.getByRole('article', { name: 'Ethiopia Yirgacheffe' });
       await expect(ethiopia.getByTestId('price')).toContainText('300.00');
 
@@ -179,7 +179,7 @@ test.describe('Catalog page', () => {
 
     test('SKU options are at least 44px tall on mobile', async ({ page }, testInfo) => {
       await mockCatalog(page);
-      await page.goto('/');
+      await page.goto('/shop');
       const ethiopia = page.getByRole('article', { name: 'Ethiopia Yirgacheffe' });
       await expect(ethiopia.getByTestId('price')).toContainText('300.00');
 
@@ -193,7 +193,7 @@ test.describe('Catalog page', () => {
 
     test('has no horizontal overflow', async ({ page }) => {
       await mockCatalog(page);
-      await page.goto('/');
+      await page.goto('/shop');
 
       await expect(page.getByRole('article', { name: 'Ethiopia Yirgacheffe' }).getByTestId('price')).toBeVisible();
       await expectNoHorizontalOverflow(page);
@@ -201,7 +201,7 @@ test.describe('Catalog page', () => {
 
     test('has no serious accessibility violations', async ({ page }, testInfo) => {
       await mockCatalog(page);
-      await page.goto('/');
+      await page.goto('/shop');
 
       await expectAccessibleInBothSchemes(
         page,

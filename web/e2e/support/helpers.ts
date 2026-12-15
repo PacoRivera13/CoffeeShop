@@ -51,8 +51,8 @@ export async function expectAccessibleInBothSchemes(page: Page, testInfo: TestIn
 
   if (testInfo.project.name === 'desktop') {
     await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
-    // The dark cream surface (#1E1612) proves the dark tokens are active before axe measures contrast.
-    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(30, 22, 18)');
+    // The dark espresso-black surface (#18120E) proves the dark tokens are active before axe measures contrast.
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(24, 18, 14)');
     await expectAccessible(page);
   }
 }

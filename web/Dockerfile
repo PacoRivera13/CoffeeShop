@@ -1,5 +1,5 @@
 # Builds the Angular app and serves it with nginx (non-root), which also proxies /api to the api service.
-FROM --platform=$BUILDPLATFORM node:26.14.0-alpine AS build
+FROM --platform=$BUILDPLATFORM node:26.15.0-alpine AS build
 WORKDIR /src
 COPY package.json package-lock.json ./
 # Install scripts stay blocked as in development (DECISIONS.md); the prebuilt platform binaries are enough.

@@ -42,7 +42,7 @@ const EVERYONE: readonly NavAudience[] = ['guest', 'customer', 'admin'];
 const SIGNED_IN: readonly NavAudience[] = ['customer', 'admin'];
 
 export const NAV_ITEMS: readonly NavItem[] = [
-  { id: 'shop', icon: 'storefront', label: 'Shop', accessibleName: 'Shop', route: '/', roles: EVERYONE, section: 'main' },
+  { id: 'shop', icon: 'storefront', label: 'Shop', accessibleName: 'Shop', route: '/shop', roles: EVERYONE, section: 'main' },
   {
     id: 'orders',
     icon: 'receipt_long',

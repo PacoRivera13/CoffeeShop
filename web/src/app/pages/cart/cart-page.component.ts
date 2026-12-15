@@ -31,7 +31,7 @@ import { QualityPromiseBannerComponent } from '../../shared/quality-promise-bann
     <app-page-header title="Cart" />
     @if (cart.lines().length === 0) {
       <app-empty-state icon="shopping_cart" title="Your cart is empty" message="Pick a roast you like and add it here.">
-        <a mat-flat-button routerLink="/">Browse coffee</a>
+        <a mat-flat-button routerLink="/shop">Browse coffee</a>
       </app-empty-state>
     } @else {
       <app-error-banner class="error" [error]="error()" />

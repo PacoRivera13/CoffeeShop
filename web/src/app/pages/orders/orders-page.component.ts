@@ -39,7 +39,7 @@ export const ORDERS_PAGE_SIZE = 10;
     } @else if (orders.hasValue()) {
       @if (orders.value().totalCount === 0) {
         <app-empty-state icon="receipt_long" title="No orders yet" message="Orders you place will be listed here.">
-          <a mat-flat-button routerLink="/">Browse coffee</a>
+          <a mat-flat-button routerLink="/shop">Browse coffee</a>
         </app-empty-state>
       } @else if (orders.value().items.length === 0) {
         <!-- A ?page= past the end, e.g. from an old link. -->

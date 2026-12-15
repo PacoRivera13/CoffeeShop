@@ -18,7 +18,8 @@ import { cartLine, mockApi, mockCatalog, seedCart, signInAs } from '../support/h
  */
 
 const pages: { path: string; role?: Role; heading: string }[] = [
-  { path: '/', heading: 'Shop' },
+  { path: '/', heading: 'Single-origin coffee beans, by the bag' },
+  { path: '/shop', heading: 'Shop' },
   { path: '/login', heading: 'Sign in' },
   { path: '/register', heading: 'Create account' },
   { path: '/cart', role: 'Customer', heading: 'Cart' },

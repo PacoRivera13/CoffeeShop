@@ -1,4 +1,5 @@
-// Roastery design system: Angular Material 3 theme, cream surfaces, self-hosted fonts and global rules.
+// Roastery design system: Angular Material 3 theme (espresso and caramel on warm stone, see docs/brand), self-hosted fonts
+// and global rules.
 // Components use only the --mat-sys-* tokens defined here, never raw colors.
 @use '@angular/cdk' as cdk;
 @use '@angular/material' as mat;
@@ -35,14 +36,38 @@ html {
     )
   );
 
-  // Cream surfaces instead of the neutral palette's.
+  // Espresso on warm stone (light) and latte on espresso-black (dark): docs/brand/README.md. The light primary is the
+  // palette's tone 30 instead of 40, so the brand reads as espresso rather than milk chocolate; the generated
+  // containers lean salmon, so they are pinned to latte, and the inverse primary to caramel.
   @include mat.theme-overrides(
     (
-      surface: light-dark(#fbf6ef, #1e1612),
-      background: light-dark(#fbf6ef, #1e1612),
-      surface-container-lowest: light-dark(#ffffff, #18110d),
-      surface-container-low: light-dark(#f7f0e7, #261d18),
-      surface-container: light-dark(#f2eadf, #2b211b),
+      primary: light-dark(#603f2f, #dcb48f),
+      on-primary: light-dark(#ffffff, #2e1508),
+      primary-container: light-dark(#e9d5bf, #603f2f),
+      on-primary-container: light-dark(#2e1508, #f3e2cf),
+      secondary-container: light-dark(#d9c2a8, #4a3a2f),
+      on-secondary-container: light-dark(#2e1508, #f3e2cf),
+      inverse-primary: light-dark(#e29d4e, #603f2f),
+      surface: light-dark(#efe9e0, #18120e),
+      background: light-dark(#efe9e0, #18120e),
+      surface-container-lowest: light-dark(#fbf8f3, #120d0a),
+      surface-container-low: light-dark(#e9e2d7, #211a15),
+      surface-container: light-dark(#e2d9cb, #271f19),
+      surface-container-high: light-dark(#dbd1c1, #312822),
+      surface-container-highest: light-dark(#d3c8b6, #3b312a),
+      inverse-surface: light-dark(#2a1f18, #efe9e0),
+      inverse-on-surface: light-dark(#efe9e0, #2a1f18),
+    )
+  );
+
+  // Block buttons: one small radius for every variant instead of the pill.
+  @include mat.button-overrides(
+    (
+      filled-container-shape: 8px,
+      outlined-container-shape: 8px,
+      protected-container-shape: 8px,
+      tonal-container-shape: 8px,
+      text-container-shape: 8px,
     )
   );
 
@@ -90,7 +115,9 @@ a {
 }
 
 // Visible focus for keyboard users on every interactive element.
-:focus-visible {
+:focus-visible,
+// Material buttons reset the outline on their own selector, so they get the ring through a stronger one.
+.mat-mdc-button-base:focus-visible {
   outline: 3px solid var(--mat-sys-primary);
   outline-offset: 2px;
 }
@@ -114,6 +141,44 @@ a {
   }
 }
 
+// Micro-interactions: buttons step on hover and press on click; .lift cards rise 2px; .zoom-frame photographs grow
+// slightly inside their frame. All of them rest under reduced motion (below).
+.mat-mdc-button-base {
+  transition: transform 160ms ease-out;
+
+  &:active:not([disabled]) {
+    transform: translateY(1px) scale(0.98);
+  }
+}
+
+// Hover only where a pointer hovers: touch screens keep :hover after a tap, which would leave a card raised.
+.lift {
+  transition:
+    transform 200ms ease-out,
+    box-shadow 200ms ease-out;
+
+  @media (hover: hover) {
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--mat-sys-level2);
+    }
+  }
+}
+
+.zoom-frame {
+  overflow: hidden;
+
+  img {
+    transition: transform 400ms ease-out;
+  }
+
+  @media (hover: hover) {
+    &:hover img {
+      transform: scale(1.025);
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -122,5 +187,11 @@ a {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .lift:hover,
+  .zoom-frame:hover img,
+  .mat-mdc-button-base:active {
+    transform: none !important;
   }
 }

@@ -155,3 +155,13 @@
 - 7c: web runs on nginx-unprivileged 1.31.1 (mainline) with apk upgrade: 1.30.6 had fixable CRITICAL nginx CVEs with no 1.30.7 image, and brotli needed the Alpine fix (+25 MB).
 - 7c: CI's backend job starts a throwaway SQL Server so the Infrastructure SQL Server tests run on Linux instead of being skipped.
 - 7c: Dependabot ignores .NET majors (images, ASP.NET Core, EF Core and Extensions packages, dotnet-ef) and TypeScript minor/major: both move with deliberate .NET LTS and Angular upgrades.
+- 8a: the design-taste-frontend skill shapes the public landing page only (/); its static kit (system.css/js, Google Fonts) is not loaded: the page is Angular + Material tokens, so CLAUDE.md design rules and the CSP stay intact.
+- 8a: the catalogue moved from / to /shop (nav, post-login home, admin guard and "Browse coffee" follow); / is the landing page.
+- 8a: the skill dealt clay-pine (pine green on stone); its generated mint tints read as clinical, so the theme is espresso and caramel on the same warm stone (seeds primary #4a2c1d, tertiary #c8873a, neutral #6f665d; primary, containers and inverse primary pinned in styles.scss because the generated ones lean salmon); the dealt type pairing (Bricolage/Figtree) was declined: Fraunces/Inter stay (CLAUDE.md).
+- 8a: buttons use the dealt block shape (8 px radius) app-wide; the footer is dark in both schemes via light-dark() on tokens.
+- 8a: the dealt word-highlight moment is a CSS scroll-driven animation (no script, CSP-safe); without scroll timelines or under reduced motion the statement shows in full ink.
+- 8a: landing photographs are licensed Wikimedia Commons stand-ins, self-hosted in web/public/images/landing and credited once in the closing section; the dealt film hero uses a photograph and no play control (there is no film).
+- 8a: skill checker findings tied to the app shell (toolbar, sidenav, footer counted as page sections, screen-grid starts) and the 390 px hero upscale (largest source is 1600 px) are accepted, not fixed.
+- 8a: e2e runs keep screenshots only on failure; README images are regenerated on demand with npm run screenshots (needs the dev stack), never in CI.
+- 8a: the initial bundle warning budget is 610 kB (was 600): the pinned espresso theme tokens add about 0.3 kB of global CSS; the 1 MB error budget is unchanged.
+- ci: Microsoft.Bcl.Cryptography is pinned directly (10.0.16) because the vulnerable 10.0.2 arrives transitively through SqlClient/IdentityModel and NuGet audit fails restore; drop the pin once those packages depend on a patched release.
