@@ -12,7 +12,8 @@
     "e2e": "cross-env PLAYWRIGHT_BROWSERS_PATH=0 playwright test --project=desktop --project=mobile",
     "e2e:full": "cross-env PLAYWRIGHT_BROWSERS_PATH=0 E2E_FULL=1 playwright test --project=full",
     "e2e:container": "cross-env PLAYWRIGHT_BROWSERS_PATH=0 E2E_CONTAINER=1 playwright test --project=container",
-    "e2e:install": "cross-env PLAYWRIGHT_BROWSERS_PATH=0 playwright install chromium"
+    "e2e:install": "cross-env PLAYWRIGHT_BROWSERS_PATH=0 playwright install chromium",
+    "screenshots": "cross-env PLAYWRIGHT_BROWSERS_PATH=0 node scripts/screenshots.mjs"
   },
   "private": true,
   "packageManager": "npm@11.20.0",

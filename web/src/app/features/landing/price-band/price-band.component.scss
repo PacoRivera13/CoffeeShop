@@ -1,0 +1,102 @@
+@use 'styles/breakpoints' as bp;
+
+// A full-bleed band on the brand color whose content stays on the shell's left and right lines.
+:host {
+  display: block;
+  margin-inline: calc(50% - 50vw);
+  padding-inline: calc(50vw - 50%);
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+}
+
+h2 {
+  margin: 0;
+  max-width: 20ch;
+  font: var(--mat-sys-display-small);
+  font-family: var(--mat-sys-display-large-font);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+
+  @include bp.expanded {
+    font-size: 3.25rem;
+    line-height: 1.08;
+  }
+}
+
+.frame {
+  display: block;
+  border-radius: 16px;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.brand-band {
+  h2 {
+    color: inherit;
+  }
+
+  .muted {
+    color: inherit;
+    opacity: 0.78;
+  }
+}
+
+.brand-inner {
+  display: grid;
+  gap: 48px;
+  align-items: start;
+
+  @include bp.expanded {
+    grid-template-columns: 7fr 5fr;
+    gap: 64px;
+  }
+}
+
+.promises {
+  display: grid;
+  gap: 28px;
+  margin: 48px 0 0;
+  padding: 0;
+  list-style: none;
+  max-width: 56ch;
+
+  li {
+    display: grid;
+    grid-template-columns: 28px 1fr;
+    gap: 16px;
+    font: var(--mat-sys-body-large);
+    line-height: 1.55;
+  }
+
+  strong {
+    display: block;
+    font: var(--mat-sys-title-large);
+    font-family: var(--mat-sys-headline-medium-font);
+  }
+}
+
+.brand-photo {
+  aspect-ratio: 16 / 9;
+  background: color-mix(in srgb, var(--mat-sys-on-primary) 12%, transparent);
+}
+
+
+.band {
+  min-height: calc(100svh - 64px);
+  padding-block: 64px;
+  scroll-margin-top: 64px;
+
+  @include bp.expanded {
+    padding-block: 120px;
+  }
+}
+
+// Focus rings in the band's own ink: the theme's primary ring vanishes on the brand color.
+:focus-visible {
+  outline-color: var(--mat-sys-on-primary);
+}

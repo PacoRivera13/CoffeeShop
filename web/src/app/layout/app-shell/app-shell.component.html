@@ -1,5 +1,5 @@
 <mat-sidenav-container class="shell">
-  <mat-sidenav #drawer class="drawer" mode="over" data-testid="nav-drawer">
+  <mat-sidenav #drawer id="app-nav-drawer" class="drawer" mode="over" data-testid="nav-drawer">
     <div class="drawer-header" data-testid="drawer-brand">
       <app-brand-mark variant="lockup" />
     </div>
@@ -66,6 +66,8 @@
             mat-icon-button
             type="button"
             aria-label="Open navigation"
+            aria-controls="app-nav-drawer"
+            [attr.aria-expanded]="drawer.opened"
             matTooltip="Open navigation"
             data-testid="menu-button"
             (click)="drawer.open()"

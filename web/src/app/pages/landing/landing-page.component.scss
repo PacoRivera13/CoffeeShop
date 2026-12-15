@@ -1,0 +1,281 @@
+@use 'styles/breakpoints' as bp;
+
+// The shell's toolbar height; every section fills at least one screen below it.
+$toolbar: 64px;
+$toolbar-compact: 56px;
+
+:host {
+  display: block;
+  // The shell pads its content; the hero frame sits on those lines and the bands bleed past them.
+  --screen: calc(100svh - #{$toolbar});
+
+  @include bp.compact {
+    --screen: calc(100svh - #{$toolbar-compact});
+  }
+}
+
+h2 {
+  margin: 0;
+  max-width: 20ch;
+  font: var(--mat-sys-display-small);
+  font-family: var(--mat-sys-display-large-font);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+
+  @include bp.expanded {
+    font-size: 3.25rem;
+    line-height: 1.08;
+  }
+}
+
+.muted {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.section-lead {
+  margin: 16px 0 0;
+  max-width: 48ch;
+  font: var(--mat-sys-body-large);
+  font-size: 1.125rem;
+  line-height: 1.55;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// Focus rings in the ink of the ground they sit on (the theme's primary ring vanishes on inverse and brand grounds).
+.close {
+  :focus-visible,
+  .mat-mdc-button-base:focus-visible {
+    outline-color: var(--mat-sys-inverse-on-surface);
+  }
+}
+
+.frame {
+  display: block;
+  border-radius: 16px;
+  background: var(--mat-sys-surface-container);
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+// Buttons on the inverse ground (the close): the inverse primary with the inverse ground as its label keeps the
+// contrast in both schemes.
+.on-inverse {
+  --mat-button-filled-container-color: var(--mat-sys-inverse-primary);
+  --mat-button-filled-label-text-color: var(--mat-sys-inverse-surface);
+  min-height: 48px;
+}
+
+
+// ---------------------------------------------------------------- bands: one screen each, edges on the shell's lines
+
+.band {
+  min-height: var(--screen);
+  padding-block: 64px;
+  scroll-margin-top: $toolbar;
+
+  @include bp.expanded {
+    padding-block: 120px;
+  }
+}
+
+// Full-bleed grounds whose content stays on the same left and right lines as every other section.
+.close {
+  margin-inline: calc(50% - 50vw);
+  padding-inline: calc(50vw - 50%);
+}
+
+// ---------------------------------------------------------------- origins: words and live list beside two photographs
+
+.split {
+  display: grid;
+  gap: 40px;
+  align-content: start;
+
+  @include bp.expanded {
+    grid-template-columns: 5fr 7fr;
+    gap: 64px;
+  }
+}
+
+.split-photos {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+
+  // Landscape frames at the photographs' own ratios, so nothing is cropped into an upscale.
+  .frame-tall {
+    aspect-ratio: 4 / 3;
+  }
+
+  .frame-short {
+    aspect-ratio: 16 / 9;
+  }
+}
+
+.loading {
+  padding: 32px 0;
+}
+
+.note {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 32px 0 0;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.origins {
+  margin: 32px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+}
+
+.origin {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 12px;
+  align-items: center;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+
+  app-country-flag {
+    grid-row: span 2;
+  }
+}
+
+.origin-name {
+  font: var(--mat-sys-title-medium);
+  font-family: var(--mat-sys-headline-medium-font);
+  font-size: 1.25rem;
+}
+
+.origin-meta {
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.origin-empty {
+  display: block;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// ---------------------------------------------------------------- the statement moment
+
+.statement {
+  display: grid;
+  align-content: center;
+}
+
+// ---------------------------------------------------------------- grinds: two linked photo cards
+
+.grind-cards {
+  display: grid;
+  gap: 24px;
+  margin: 48px 0 0;
+  padding: 0;
+  list-style: none;
+
+  @include bp.medium {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  @include bp.expanded {
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+  }
+}
+
+.grind-card {
+  display: grid;
+  height: 100%;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--mat-sys-surface-container-low);
+  color: var(--mat-sys-on-surface);
+  text-decoration: none;
+
+  .frame {
+    aspect-ratio: 4 / 3;
+    border-radius: 0;
+  }
+}
+
+.card-body {
+  display: grid;
+  gap: 8px;
+  padding: 24px 24px 28px;
+}
+
+.card-title {
+  font: var(--mat-sys-headline-small);
+  font-family: var(--mat-sys-headline-medium-font);
+}
+
+.card-text {
+  font: var(--mat-sys-body-large);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// ---------------------------------------------------------------- close: heading, line and the big button on inverse
+
+.close {
+  display: grid;
+  align-content: center;
+  // With the shell's dark footer under it, the close and the footer share the last screen.
+  min-height: calc(var(--screen) - 64px);
+  background: var(--mat-sys-inverse-surface);
+  color: var(--mat-sys-inverse-on-surface);
+
+  h2 {
+    max-width: none;
+    color: inherit;
+  }
+
+  .section-lead {
+    color: inherit;
+    opacity: 0.8;
+  }
+}
+
+.close-inner {
+  display: grid;
+  gap: 0;
+}
+
+.close-action {
+  justify-content: space-between;
+  width: 100%;
+  min-height: 72px;
+  margin-top: 48px;
+  padding-inline: 28px;
+  font: var(--mat-sys-headline-small);
+  font-family: var(--mat-sys-headline-medium-font);
+}
+
+.credits {
+  margin-top: 64px;
+  font: var(--mat-sys-body-small);
+  opacity: 0.8;
+
+  summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    cursor: pointer;
+  }
+
+  ul {
+    margin: 8px 0 0;
+    padding-left: 20px;
+  }
+
+  a {
+    color: inherit;
+  }
+}

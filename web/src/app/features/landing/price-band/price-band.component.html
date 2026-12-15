@@ -1,0 +1,42 @@
+<section id="prices" class="band brand-band" aria-labelledby="prices-title">
+  <div class="brand-inner">
+    <div class="brand-text">
+      <h2 id="prices-title">Prices fixed when you order. <span class="muted">Your invoice matches your cart.</span></h2>
+      <ul class="promises">
+        <li>
+          <mat-icon aria-hidden="true">lock</mat-icon>
+          <span>
+            <strong>Keeps the price you saw.</strong>
+            Each order line stores the price at checkout, even when the shelf price changes the next day.
+          </span>
+        </li>
+        <li>
+          <mat-icon aria-hidden="true">receipt_long</mat-icon>
+          <span>
+            <strong>Sends a PDF invoice after payment.</strong>
+            Your order page offers it as a download link that is valid for five minutes.
+          </span>
+        </li>
+        <li>
+          <mat-icon aria-hidden="true">undo</mat-icon>
+          <span>
+            <strong>Puts the beans back when you cancel.</strong>
+            Cancelling an order returns its grams to the stock count.
+          </span>
+        </li>
+      </ul>
+    </div>
+    <div class="frame brand-photo zoom-frame">
+      <img
+        [src]="src"
+        [srcset]="srcset"
+        sizes="(max-width: 839px) 100vw, 560px"
+        [width]="photo.width"
+        [height]="photo.height"
+        [alt]="photo.alt"
+        loading="lazy"
+        decoding="async"
+      />
+    </div>
+  </div>
+</section>

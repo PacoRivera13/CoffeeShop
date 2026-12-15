@@ -55,9 +55,9 @@ test.describe('Admin prices page', () => {
       await mockCatalog(page);
 
       await page.goto('/admin/prices');
-      await expect(page).toHaveURL('/');
+      await expect(page).toHaveURL('/shop');
       await page.goto('/admin/inventory');
-      await expect(page).toHaveURL('/');
+      await expect(page).toHaveURL('/shop');
       await expect(page.getByRole('heading', { level: 1, name: 'Shop' })).toBeVisible();
     });
 

@@ -5,6 +5,12 @@ export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
+    // Public landing page: what the shop sells, its origins (live from GET /products) and the way to the shop.
+    title: 'Single-origin coffee beans',
+    loadComponent: () => import('./pages/landing/landing-page.component').then((m) => m.LandingPageComponent),
+  },
+  {
+    path: 'shop',
     // Public: GET /products is anonymous; buying (cart, orders) still requires signing in.
     title: 'Shop',
     loadComponent: () => import('./pages/catalog/catalog-page.component').then((m) => m.CatalogPageComponent),

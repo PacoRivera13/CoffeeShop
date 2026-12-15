@@ -1,0 +1,25 @@
+<section class="hero" aria-labelledby="landing-title" data-testid="landing-hero" data-enter>
+  <div class="hero-frame">
+    <img
+      class="hero-photo"
+      [src]="src"
+      [srcset]="srcset"
+      sizes="(max-width: 1199px) 100vw, 1200px"
+      [width]="photo.width"
+      [height]="photo.height"
+      [alt]="photo.alt"
+      fetchpriority="high"
+      decoding="async"
+    />
+    <div class="hero-words">
+      <h1 id="landing-title">Single-origin coffee beans, by the bag</h1>
+      <p class="lead">
+        Choose whole bean or ground, in 500 g or 1 kg bags. The price you see at checkout is the price on your invoice.
+      </p>
+      <div class="hero-actions">
+        <a mat-flat-button class="on-inverse" routerLink="/shop" data-testid="primary-action">Order coffee beans</a>
+        <a mat-stroked-button class="on-inverse-outline" href="#origins">See the origins</a>
+      </div>
+    </div>
+  </div>
+</section>
