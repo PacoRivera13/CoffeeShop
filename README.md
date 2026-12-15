@@ -8,9 +8,15 @@ It is a demo store: products, prices and promises are fictional.
 
 ![The Roastery landing page: single-origin coffee beans, by the bag](docs/images/landing-desktop.png)
 
-| Phone | Shop, dark theme |
+| Shop | Landing page, dark theme |
+|---|---|
+| <img src="docs/images/shop-desktop.png" alt="The shop: coffee cards with grind and size choices and prices"> | <img src="docs/images/landing-desktop-dark.png" alt="The landing page in the dark theme"> |
+
+| Phone | Shop on a phone, dark theme |
 |---|---|
 | <img src="docs/images/landing-mobile.png" alt="The landing page on a phone" width="260"> | <img src="docs/images/shop-mobile-dark.png" alt="The shop on a phone in the dark theme" width="260"> |
+
+Screenshots are regenerated with `npm run screenshots` (in `web/`, with the app running).
 
 ## Features
 
