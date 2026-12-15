@@ -164,3 +164,4 @@
 - 8a: skill checker findings tied to the app shell (toolbar, sidenav, footer counted as page sections, screen-grid starts) and the 390 px hero upscale (largest source is 1600 px) are accepted, not fixed.
 - 8a: e2e runs keep screenshots only on failure; README images are regenerated on demand with npm run screenshots (needs the dev stack), never in CI.
 - 8a: the initial bundle warning budget is 610 kB (was 600): the pinned espresso theme tokens add about 0.3 kB of global CSS; the 1 MB error budget is unchanged.
+- ci: Microsoft.Bcl.Cryptography is pinned directly (10.0.16) because the vulnerable 10.0.2 arrives transitively through SqlClient/IdentityModel and NuGet audit fails restore; drop the pin once those packages depend on a patched release.
