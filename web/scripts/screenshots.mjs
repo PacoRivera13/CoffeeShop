@@ -28,7 +28,7 @@ try {
       hasTouch: Boolean(shot.mobile),
     });
     const page = await context.newPage();
-    await page.goto(base + shot.path, { waitUntil: 'networkidle' });
+    await page.goto(new URL(shot.path, base).href, { waitUntil: 'networkidle' });
     // Let the hero's one-time entrance finish.
     await page.waitForTimeout(1500);
     await page.screenshot({ path: join(out, shot.file) });

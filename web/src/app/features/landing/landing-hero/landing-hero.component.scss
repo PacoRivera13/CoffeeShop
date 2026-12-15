@@ -29,8 +29,12 @@
   }
 }
 
+// The words stay in flow at the bottom of the frame, so a short screen or a large text zoom grows the frame instead of
+// clipping the headline; the photograph fills whatever height that gives.
 .hero-frame {
   position: relative;
+  display: grid;
+  align-items: end;
   min-height: calc(var(--screen) - 32px);
   border-radius: 24px;
   overflow: hidden;
@@ -51,8 +55,8 @@
 }
 
 .hero-words {
-  position: absolute;
-  inset: auto 12px 12px;
+  position: relative;
+  margin: 12px;
   display: grid;
   gap: 16px;
   padding: 24px;
@@ -62,13 +66,14 @@
   animation: enter 700ms 150ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 
   @include bp.medium {
-    inset: auto auto 24px 24px;
+    justify-self: start;
+    margin: 24px;
     max-width: 560px;
     padding: 40px;
   }
 
   @include bp.expanded {
-    inset: auto auto 32px 32px;
+    margin: 32px;
     max-width: 600px;
     padding: 48px;
   }

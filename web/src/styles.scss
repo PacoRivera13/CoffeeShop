@@ -45,7 +45,7 @@ html {
       on-primary: light-dark(#ffffff, #2e1508),
       primary-container: light-dark(#e9d5bf, #603f2f),
       on-primary-container: light-dark(#2e1508, #f3e2cf),
-      secondary-container: light-dark(#e6d6c4, #4a3a2f),
+      secondary-container: light-dark(#d9c2a8, #4a3a2f),
       on-secondary-container: light-dark(#2e1508, #f3e2cf),
       inverse-primary: light-dark(#e29d4e, #603f2f),
       surface: light-dark(#efe9e0, #18120e),
@@ -151,14 +151,17 @@ a {
   }
 }
 
+// Hover only where a pointer hovers: touch screens keep :hover after a tap, which would leave a card raised.
 .lift {
   transition:
     transform 200ms ease-out,
     box-shadow 200ms ease-out;
 
-  &:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--mat-sys-level2);
+  @media (hover: hover) {
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--mat-sys-level2);
+    }
   }
 }
 
@@ -169,8 +172,10 @@ a {
     transition: transform 400ms ease-out;
   }
 
-  &:hover img {
-    transform: scale(1.025);
+  @media (hover: hover) {
+    &:hover img {
+      transform: scale(1.025);
+    }
   }
 }
 
